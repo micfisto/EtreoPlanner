@@ -1,3 +1,22 @@
+# Rider
+Etreo/.idea
+
+# Rider user settings
+*.DotSettings.user
+
+# Build
+bin/
+obj/
+
+# Visual Studio
+.vs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Obsidian
+.obsidian
 */.obsidian
-Etreo
+
 docs/Notes-And-Thoughts.md
