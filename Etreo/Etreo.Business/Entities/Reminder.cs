@@ -1,6 +1,6 @@
 ﻿namespace Etreo.Business.Entities;
 
-public class Remind
+public class Reminder
 {
     
 }
