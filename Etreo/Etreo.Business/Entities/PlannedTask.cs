@@ -4,7 +4,7 @@ namespace Etreo.Business.Entities;
 
 public class PlannedTask
 {
-    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid Id { get; private set; }
     public Guid UserId { get; private set; }
     public string Title { get; private set; }
     public string? Description { get; private set; }
@@ -23,9 +23,11 @@ public class PlannedTask
     {
         if (userId == Guid.Empty)
             throw new ArgumentException("UserId не может быть пустым");
+        
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Не указано название задачи");
 
+        Id = Guid.NewGuid();
         UserId = userId;
         Title = title.Trim();
         Description = description?.Trim();
