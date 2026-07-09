@@ -1,4 +1,6 @@
-﻿namespace Etreo.Business.Entities;
+﻿using Etreo.Domain.Errors;
+
+namespace Etreo.Domain.Entities;
 
 public class Event
 {
@@ -12,15 +14,14 @@ public class Event
 
     public Event(Guid userId, String title, DateTime startAt, TimeSpan duration, String location, String description)
     {
-        if (userId == Guid.Empty)
-            throw new ArgumentException("Id пользователя не может быть пустым");
-        
+        userId = ValidateUserId(userId);
+
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Не указано название события");
-        
+
         if (duration < TimeSpan.Zero)
             throw new ArgumentException("Значение продолжительности не может быть отрицательным");
-        
+
         Id = Guid.NewGuid();
         UserId = userId;
         Title = title.Trim();
@@ -28,5 +29,13 @@ public class Event
         Duration = duration;
         Location = location.Trim();
         Description = description.Trim();
+    }
+
+    private static Guid ValidateUserId(Guid userId)
+    {
+        if (userId == Guid.Empty)
+            throw new DomainException(GeneralErrors.UserIdEmpty);
+
+        return userId;
     }
 }

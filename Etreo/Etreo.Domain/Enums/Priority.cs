@@ -1,4 +1,4 @@
-﻿namespace Etreo.Business.Enums;
+﻿namespace Etreo.Domain.Enums;
 
 public enum Priority
 {

@@ -4,7 +4,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Service", "Etreo.Serv
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.DataAccess", "Etreo.DataAccess\Etreo.DataAccess.csproj", "{9D94E6DD-CF1A-4663-94C5-4B04CD0CF0F1}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Business", "Etreo.Business\Etreo.Business.csproj", "{5191D4FE-0E18-4EF9-AEE4-6E075055D118}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain", "Etreo.Domain\Etreo.Domain.csproj", "{5191D4FE-0E18-4EF9-AEE4-6E075055D118}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
