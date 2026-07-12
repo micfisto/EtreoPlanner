@@ -1,46 +1,166 @@
-﻿using Etreo.Domain.Enums;
+﻿using System.Net.Mail;
+using System.Text.RegularExpressions;
+using Etreo.Domain.Enums;
+using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Entities;
 
 public class User
 {
     public Guid Id { get; private set; }
-    public String Username { get; private set; }
-    public String PasswordHash { get; private set; }
-    public String Email { get; private set; }
+    public string Username { get; private set; }
+    public string Login { get; private set; }
+    public string PasswordHash { get; private set; }
+    public string Email { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public DateTime DeletedAt { get; private set; }
+    public DateTime? DeactivatedAt { get; private set; }
     public UserStatus Status { get; private set; }
 
-    public User(String login, String passwordHash, String email)
+    private const int RecoveryPeriodDays = 30;
+
+    private static readonly Regex LoginRegex = new(@"^[a-zA-Z0-9_-]+$", RegexOptions.Compiled);
+    private static readonly Regex UsernameRegex = new(@"^[a-zа-яA-ZА-ЯёЁ0-9 _-]+$", RegexOptions.Compiled);
+
+    public User(string login, string username, string passwordHash, string email)
     {
-       
-        
-        if (String.IsNullOrWhiteSpace(passwordHash))
-            throw new ArgumentException("Не указан пароль пользователя");
+        Login = ValidateLogin(login);
+        PasswordHash = ValidateHashedPassword(passwordHash);
+        Username = ValidateUsername(username);
+        Email = ValidateEmail(email);
         
         Id = Guid.NewGuid();
-        Username = login.Trim();
-        PasswordHash = passwordHash;
-        Email = email.Trim();
         CreatedAt = DateTime.UtcNow;
         Status = UserStatus.Active;
     }
-    public void ChangeLogin(String newName)
+
+    public void ChangeLogin(string newLogin)
     {
-      
+        Login = ValidateLogin(newLogin);
     }
-    
-    public void ChangePassword(String newPasswordHash){}
-    
-    public void ChangeEmail(String newEmail){}
-    
-    public void Delete(){}
-    public void Deactivate(){}
-    
-    public void Recover(){}
-    
-    private void ValidateUsername(string username){}
-    private void ValidatePasswordHash(string passwordHash){}
-    private void ValidateEmail(string email){}
+
+    public void ChangePassword(string newPasswordHash)
+    {
+        PasswordHash = ValidateHashedPassword(newPasswordHash);
+    }
+
+    public void ChangeEmail(string newEmail)
+    {
+        Email = ValidateEmail(newEmail);
+    }
+
+    public void ChangeUsername(string newUsername)
+    {
+        Username = ValidateUsername(newUsername);
+    }
+
+    private void Anonymize()
+    {
+        Login = $"delete_user_{Id}";
+        PasswordHash = Guid.NewGuid().ToString("N");
+        Email = $"{Id}@example.deleted";
+        Username = $"delete_user_{Id}";
+    }
+
+    public void Deactivate()
+    {
+        if (Status != UserStatus.Active)
+            throw new DomainException(UserErrors.CannotDeactivated);
+
+        DeactivatedAt = DateTime.UtcNow;
+        Status = UserStatus.Deactivated;
+    }
+
+    public void Recover()
+    {
+        if (Status != UserStatus.Deactivated)
+            throw new DomainException(UserErrors.NotRecoverable);
+
+        if (DeactivatedAt is null)
+            throw new DomainException(UserErrors.NotRecoverable);
+
+        if (DateTime.UtcNow > DeactivatedAt.Value.AddDays(RecoveryPeriodDays))
+            throw new DomainException(UserErrors.NotRecoverable);
+
+        DeactivatedAt = null;
+        Status = UserStatus.Active;
+    }
+
+    public void Delete()
+    {
+        if (Status == UserStatus.Deleted)
+            throw new DomainException(UserErrors.AlreadyDeleted);
+
+        Anonymize();
+        
+        Status = UserStatus.Deleted;
+        DeactivatedAt = null;
+    }
+
+    private static string ValidateLogin(string login)
+    {
+        if (string.IsNullOrWhiteSpace(login))
+            throw new DomainException(UserErrors.LoginEmpty);
+
+        login = login.Trim();
+
+        if (login.Length < 3)
+            throw new DomainException(UserErrors.LoginTooShort);
+
+        if (login.Length > 32)
+            throw new DomainException(UserErrors.LoginTooLong);
+
+        if (!LoginRegex.IsMatch(login))
+            throw new DomainException(UserErrors.InvalidLogin);
+
+        return login;
+    }
+
+    private static string ValidateHashedPassword(string passwordHash)
+    {
+        if (string.IsNullOrWhiteSpace(passwordHash))
+            throw new DomainException(UserErrors.PasswordEmpty);
+
+        return passwordHash;
+    }
+
+    private static string ValidateEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            throw new DomainException(UserErrors.EmailEmpty);
+
+        email = email.Trim();
+
+        if (email.Length > 254)
+            throw new DomainException(UserErrors.EmailTooLong);
+
+        try
+        {
+            _ = new MailAddress(email);
+        }
+        catch
+        {
+            throw new DomainException(UserErrors.InvalidEmail);
+        }
+
+        return email;
+    }
+
+    private static string ValidateUsername(string username)
+    {
+        if (string.IsNullOrWhiteSpace(username))
+            throw new DomainException(UserErrors.UsernameEmpty);
+
+        username = Regex.Replace(username.Trim(), @"\s+", " ");
+
+        if (username.Length < 3)
+            throw new DomainException(UserErrors.UsernameTooShort);
+
+        if (username.Length > 50)
+            throw new DomainException(UserErrors.UsernameTooLong);
+
+        if (!UsernameRegex.IsMatch(username))
+            throw new DomainException(UserErrors.InvalidUsername);
+
+        return username;
+    }
 }

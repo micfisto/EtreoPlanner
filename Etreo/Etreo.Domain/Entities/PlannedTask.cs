@@ -19,24 +19,24 @@ public class PlannedTask
     public DateTime? CompletedAt { get; private set; }
     public TimeSpan? ActualDuration { get; private set; }
     public Mood? Mood { get; private set; }
+    public Guid? IconId { get; private set; }
+    public Guid? ColorId { get; private set; }
 
     public PlannedTask(Guid userId, string title, string? description, DateTime? deadline, TimeSpan? estimatedDuration,
-        Priority priority)
+        Priority? priority, Guid? iconId, Guid? colorId)
     {
-        userId = ValidateUserId(userId);
-        title = ValidateTitle(title);
-        description = ValidateDescription(description);
-        estimatedDuration = ValidateEstimateDuration(estimatedDuration);
+        UserId = DomainValidators.ValidateUserId(userId);
+        Title = DomainValidators.ValidateTitle(title);
+        Description = DomainValidators.ValidateDescription(description);
+        EstimatedDuration = DomainValidators.ValidateDuration(estimatedDuration);
 
         Id = Guid.NewGuid();
-        UserId = userId;
-        Title = title;
-        Description = description;
-        Deadline = deadline;
-        EstimatedDuration = estimatedDuration;
         Status = PlannedTaskStatus.Active;
-        Priority = priority;
+        Deadline = deadline;
+        Priority = priority ?? Priority.Medium;
         CreatedAt = DateTime.UtcNow;
+        IconId = iconId;
+        ColorId = colorId;
 
         Touch();
     }
@@ -50,32 +50,32 @@ public class PlannedTask
     public void ChangeStatus(PlannedTaskStatus newStatus, TimeSpan? actualDuration, Mood? mood)
     {
         Status = newStatus;
-        
+
         if (Status == PlannedTaskStatus.Completed)
         {
             CompletedAt = DateTime.UtcNow;
             ActualDuration = actualDuration;
             Mood = mood;
         }
+        else
+        {
+            CompletedAt = null;
+            ActualDuration = null;
+            Mood = null;
+        }
 
-        CompletedAt = null;
-        ActualDuration = null;
-        Mood = null;
-        
         Touch();
     }
 
     public void Rename(string newTitle)
     {
-        newTitle = ValidateTitle(newTitle);
-        Title = newTitle;
+        Title = DomainValidators.ValidateTitle(newTitle);
         Touch();
     }
 
     public void ChangeDescription(string? newDescription)
     {
-        newDescription = ValidateDescription(newDescription);
-        Description = newDescription;
+        Description = DomainValidators.ValidateDescription(newDescription);
         Touch();
     }
 
@@ -93,56 +93,19 @@ public class PlannedTask
 
     public void ChangeEstimatedDuration(TimeSpan? newEstimatedDuration)
     {
-        newEstimatedDuration = ValidateEstimateDuration(newEstimatedDuration);
-        EstimatedDuration = newEstimatedDuration;
+        EstimatedDuration = DomainValidators.ValidateDuration(newEstimatedDuration);
         Touch();
     }
 
-    private static string ValidateTitle(string title)
+    public void ChangeIcon(Guid? newIconId)
     {
-        if (string.IsNullOrWhiteSpace(title))
-            throw new DomainException(GeneralErrors.TitleEmpty);
-
-        title = title.Trim();
-
-        if (title.Length > 200)
-            throw new DomainException(GeneralErrors.MaxLengthExceeded);
-
-        return title;
+        IconId = newIconId;
+        Touch();
     }
 
-    private static string? ValidateDescription(string? description)
+    public void ChangeColor(Guid? newColorId)
     {
-        if (description is null)
-            return null;
-
-        description = description.Trim();
-
-        if (description.Length == 0)
-            return null;
-
-        if (description.Length > 800)
-            throw new DomainException(GeneralErrors.MaxLengthExceeded);
-
-        return description;
-    }
-
-    private static TimeSpan? ValidateEstimateDuration(TimeSpan? duration)
-    {
-        if (duration is null)
-            return null;
-
-        if (duration < TimeSpan.Zero)
-            throw new DomainException(GeneralErrors.NegativeDuration);
-
-        return duration;
-    }
-
-    private static Guid ValidateUserId(Guid userId)
-    {
-        if (userId == Guid.Empty)
-            throw new DomainException(GeneralErrors.UserIdEmpty);
-
-        return userId;
+        ColorId = newColorId;
+        Touch();
     }
 }
