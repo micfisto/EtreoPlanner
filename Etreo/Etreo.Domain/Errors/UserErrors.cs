@@ -1,7 +1,24 @@
 ﻿namespace Etreo.Domain.Errors;
 
-public class UserErrors
+public static class UserErrors
 {
-    public static readonly Error NoLogin = new("user.no_login");
-    public static readonly Error NpPassword =  new("user.np_password");
+    public static readonly Error LoginEmpty = new("user.login_empty");
+    public static readonly Error LoginTooShort = new("user.login_shorter");
+    public static readonly Error LoginTooLong = new("user.login_longer");
+    public static readonly Error InvalidLogin = new("user.invalid_login");
+    
+    public static readonly Error PasswordEmpty =  new("user.password_empty");
+
+    public static readonly Error EmailEmpty =  new("user.email_empty");
+    public static readonly Error EmailTooLong = new("user.email_long");
+    public static readonly Error InvalidEmail = new("user.invalid_email");
+    
+    public static readonly Error UsernameEmpty =  new("user.username_empty");
+    public static readonly Error UsernameTooShort = new("user.username_shorter");
+    public static readonly Error UsernameTooLong = new("user.username_long");
+    public static readonly Error InvalidUsername = new("user.invalid_username");
+
+    public static readonly Error CannotDeactivated = new("user.cannot_deactivated");
+    public static readonly Error NotRecoverable = new("user.not_recoverable");
+    public static readonly Error AlreadyDeleted = new("user.already_deleted");
 }
