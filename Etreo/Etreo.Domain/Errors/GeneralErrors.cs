@@ -4,6 +4,12 @@ public static class GeneralErrors
 {
     public static readonly Error UserIdEmpty = new ("general.user_id_empty");
     public static readonly Error TitleEmpty = new("general.title_empty");
-    public static readonly Error MaxLengthExceeded = new("general.maz_length_exceeded");
-    public static readonly Error NegativeDuration = new ("task.duration_negative");
+    public static readonly Error MaxLengthExceeded = new("general.max_length_exceeded");
+    public static readonly Error NegativeDuration = new ("general.duration_negative");
+    public static readonly Error DateEmpty = new("general.date_empty");
+    
+    public static readonly Error CodeEmpty = new("general.code_empty");
+    public static readonly Error CodeTooShort = new("general.code_too_short");
+    public static readonly Error CodeTooLong = new("general.code_too_long");
+    public static readonly Error CodeInvalid = new("general.code_invalid");
 }
