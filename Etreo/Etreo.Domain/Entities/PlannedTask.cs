@@ -44,66 +44,60 @@ public class PlannedTask
         UpdatedAt = DateTime.UtcNow;
     }
 
-
-    public void ChangeStatus(PlannedTaskStatus newStatus, TimeSpan? actualDuration, Mood? mood)
+    public void Complete(TimeSpan? actualDuration, Mood? mood)
     {
-        Status = newStatus;
-
         if (Status == PlannedTaskStatus.Completed)
-        {
-            CompletedAt = DateTime.UtcNow;
-            ActualDuration = actualDuration;
-            Mood = mood;
-        }
-        else
-        {
-            CompletedAt = null;
-            ActualDuration = null;
-            Mood = null;
-        }
-
+            return;
+        Status = PlannedTaskStatus.Completed;
+        ActualDuration = actualDuration;
+        Mood = mood;
+        CompletedAt = DateTime.UtcNow;
         Touch();
     }
 
-    public void Rename(string newTitle)
+    public void Cancel()
     {
-        Title = DomainValidators.ValidateTitle(newTitle);
+        if (Status == PlannedTaskStatus.Canceled)
+            return;
+        Status = PlannedTaskStatus.Canceled;
         Touch();
     }
 
-    public void ChangeDescription(string? newDescription)
+    public void Reopen()
     {
-        Description = DomainValidators.ValidateDescription(newDescription);
+        if (Status == PlannedTaskStatus.Active)
+            return;
+        Status = PlannedTaskStatus.Active;
+        ActualDuration = null;
+        Mood = null;
+        CompletedAt = null;
         Touch();
     }
 
-    public void ChangeDeadline(DateTime? newDeadline)
+    public void UpdateCompletionDetails(TimeSpan? actualDuration, Mood? mood)
     {
-        Deadline = newDeadline;
+        if(Status != PlannedTaskStatus.Completed)
+            return;
+
+        ActualDuration = actualDuration;
+        Mood = mood;
+        
         Touch();
     }
-
-    public void ChangePriority(Priority priority)
+    
+    public void UpdateTask(string title, string? description, DateTime? deadline,
+        TimeSpan? estimatedDuration,
+        Priority? priority, Guid? iconId, Guid? colorId)
     {
-        Priority = priority;
-        Touch();
-    }
+        Title = DomainValidators.ValidateTitle(title);
+        Description = DomainValidators.ValidateDescription(description);
+        EstimatedDuration = DomainValidators.ValidateDuration(estimatedDuration);
 
-    public void ChangeEstimatedDuration(TimeSpan? newEstimatedDuration)
-    {
-        EstimatedDuration = DomainValidators.ValidateDuration(newEstimatedDuration);
-        Touch();
-    }
+        Deadline = deadline;
+        Priority = priority ?? Priority.Medium;
+        IconId = iconId;
+        ColorId = colorId;
 
-    public void ChangeIcon(Guid? newIconId)
-    {
-        IconId = newIconId;
-        Touch();
-    }
-
-    public void ChangeColor(Guid? newColorId)
-    {
-        ColorId = newColorId;
         Touch();
     }
 }
