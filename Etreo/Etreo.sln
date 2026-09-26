@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain.Test", "Etreo.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Infrastructure", "Etreo.Infrastructure\Etreo.Infrastructure.csproj", "{E6446B55-FA16-4663-ADE0-583BFD415A88}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Backend", "Backend", "{5049E5E0-15E8-4B3C-BB2F-3FC1B7D856FD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +32,11 @@ Global
 		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{E8544D33-312C-4BFE-9328-83874D701787} = {5049E5E0-15E8-4B3C-BB2F-3FC1B7D856FD}
+		{5191D4FE-0E18-4EF9-AEE4-6E075055D118} = {5049E5E0-15E8-4B3C-BB2F-3FC1B7D856FD}
+		{EBCA7585-D522-4851-ADB6-3A3712E9F048} = {5049E5E0-15E8-4B3C-BB2F-3FC1B7D856FD}
+		{E6446B55-FA16-4663-ADE0-583BFD415A88} = {5049E5E0-15E8-4B3C-BB2F-3FC1B7D856FD}
 	EndGlobalSection
 EndGlobal
