@@ -4,6 +4,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain", "Etreo.Domai
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Application", "Etreo.Application\Etreo.Application.csproj", "{E8544D33-312C-4BFE-9328-83874D701787}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain.Test", "Etreo.Domain.Test\Etreo.Domain.Test.csproj", "{EBCA7585-D522-4851-ADB6-3A3712E9F048}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Infrastructure", "Etreo.Infrastructure\Etreo.Infrastructure.csproj", "{E6446B55-FA16-4663-ADE0-583BFD415A88}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -18,5 +22,13 @@ Global
 		{E8544D33-312C-4BFE-9328-83874D701787}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E8544D33-312C-4BFE-9328-83874D701787}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{E8544D33-312C-4BFE-9328-83874D701787}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EBCA7585-D522-4851-ADB6-3A3712E9F048}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EBCA7585-D522-4851-ADB6-3A3712E9F048}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EBCA7585-D522-4851-ADB6-3A3712E9F048}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EBCA7585-D522-4851-ADB6-3A3712E9F048}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E6446B55-FA16-4663-ADE0-583BFD415A88}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

@@ -1,6 +1,4 @@
-﻿using System.Data;
-using Etreo.Domain.Enums;
-using Etreo.Domain.Errors;
+﻿using Etreo.Domain.Enums;
 
 namespace Etreo.Domain.Entities;
 

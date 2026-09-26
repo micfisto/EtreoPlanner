@@ -13,8 +13,8 @@ public class User
     public string PasswordHash { get; private set; }
     public string Email { get; private set; }
     public DateTime CreatedAt { get; private set; }
-    public DateTime? DeactivatedAt { get; private set; }
-    public UserStatus Status { get; private set; }
+    private DateTime? DeactivatedAt { get; set; }
+    private UserStatus Status { get; set; }
 
     private const int RecoveryPeriodDays = 30;
 
