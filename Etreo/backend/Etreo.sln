@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Application", "src\Etreo.Application\Etreo.Application.csproj", "{C0B07C19-1C83-48A8-89EB-9CAC3459C646}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain", "src\Etreo.Domain\Etreo.Domain.csproj", "{7FBC1A7C-0339-48EC-9FCE-E2A75BF7BE00}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Infrastructure", "src\Etreo.Infrastructure\Etreo.Infrastructure.csproj", "{2EC2DB2D-F998-4EF6-8779-8A507DA17C85}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain.Test", "tests\Etreo.Domain.Test\Etreo.Domain.Test.csproj", "{47ED8725-2A62-46AB-8841-B90540B902E3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{C0B07C19-1C83-48A8-89EB-9CAC3459C646}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0B07C19-1C83-48A8-89EB-9CAC3459C646}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0B07C19-1C83-48A8-89EB-9CAC3459C646}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0B07C19-1C83-48A8-89EB-9CAC3459C646}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7FBC1A7C-0339-48EC-9FCE-E2A75BF7BE00}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7FBC1A7C-0339-48EC-9FCE-E2A75BF7BE00}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7FBC1A7C-0339-48EC-9FCE-E2A75BF7BE00}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7FBC1A7C-0339-48EC-9FCE-E2A75BF7BE00}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2EC2DB2D-F998-4EF6-8779-8A507DA17C85}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2EC2DB2D-F998-4EF6-8779-8A507DA17C85}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2EC2DB2D-F998-4EF6-8779-8A507DA17C85}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2EC2DB2D-F998-4EF6-8779-8A507DA17C85}.Release|Any CPU.Build.0 = Release|Any CPU
+		{47ED8725-2A62-46AB-8841-B90540B902E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{47ED8725-2A62-46AB-8841-B90540B902E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{47ED8725-2A62-46AB-8841-B90540B902E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{47ED8725-2A62-46AB-8841-B90540B902E3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+	EndGlobalSection
+EndGlobal
