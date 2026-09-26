@@ -1,22 +1,19 @@
-# Rider
-Etreo/.idea
-
-# Rider user settings
+# Rider / IDE (игнорирует .idea ВЕЗДЕ)
+.idea/
+**/.idea/
 *.DotSettings.user
+*.user
 
-# Build
-bin/
-obj/
+# Build (игнорирует bin и obj ВЕЗДЕ)
+**/bin/
+**/obj/
 
-# Visual Studio
+# Visual Studio & OS
 .vs/
-
-# OS
 .DS_Store
 Thumbs.db
 
-# Obsidian
-.obsidian
-*/.obsidian
-
-docs/Notes-And-Thoughts.md
+# Obsidian & Documentation
+.obsidian/
+**/.obsidian/
+docs/*
