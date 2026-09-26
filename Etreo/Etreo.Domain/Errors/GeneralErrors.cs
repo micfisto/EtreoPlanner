@@ -12,4 +12,9 @@ public static class GeneralErrors
     public static readonly Error CodeTooShort = new("general.code_too_short");
     public static readonly Error CodeTooLong = new("general.code_too_long");
     public static readonly Error CodeInvalid = new("general.code_invalid");
+
+    public static readonly Error Forbidden = new("general.forbidden");
+    
+    public static Error NotFoundFor<T>() => new ($"{typeof(T).Name.ToLower()}.not_found");
+    public static Error AccessDeniedFor<T>() => new ($"{typeof(T).Name.ToLower()}.access_denied");
 }

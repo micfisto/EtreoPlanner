@@ -18,7 +18,7 @@ public class User
 
     private const int RecoveryPeriodDays = 30;
 
-    private static readonly Regex LoginRegex = new(@"^[a-zA-Z0-9_-]+$", RegexOptions.Compiled);
+    private static readonly Regex LoginRegex = new(@"^[a-z0-9_-]+$", RegexOptions.Compiled);
     private static readonly Regex UsernameRegex = new(@"^[a-zа-яA-ZА-ЯёЁ0-9 _-]+$", RegexOptions.Compiled);
 
     public User(string login, string username, string passwordHash, string email)
@@ -101,7 +101,7 @@ public class User
         if (string.IsNullOrWhiteSpace(login))
             throw new DomainException(UserErrors.LoginEmpty);
 
-        login = login.Trim();
+        login = login.Trim().ToLowerInvariant();
 
         if (login.Length < 3)
             throw new DomainException(UserErrors.LoginTooShort);
@@ -128,7 +128,7 @@ public class User
         if (string.IsNullOrWhiteSpace(email))
             throw new DomainException(UserErrors.EmailEmpty);
 
-        email = email.Trim();
+        email = email.Trim().ToLowerInvariant();
 
         if (email.Length > 254)
             throw new DomainException(UserErrors.EmailTooLong);

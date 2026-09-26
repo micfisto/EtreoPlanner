@@ -27,10 +27,9 @@ public record TaskRequestDto(
     Guid? IconId,
     Guid? ColorId);
 
-public record TaskRenameDto(Guid Id, string NewTitle);
-
-public record UpdateTask(
+public record UpdateTaskDto(
     Guid Id,
+    Guid UserId,
     string Title,
     string? Description,
     DateTime? Deadline,
@@ -39,4 +38,4 @@ public record UpdateTask(
     Guid? IconId,
     Guid? ColorId);
 
-public record CompletionDetails(Guid Id, TimeSpan? ActualDuration, Mood? Mood);
+public record CompletionDetailsDto(Guid Id, Guid UserId, TimeSpan? ActualDuration, Mood? Mood);
