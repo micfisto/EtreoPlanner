@@ -17,7 +17,7 @@ public class TaskService
 
     public async Task<TaskResponseDto> CreateTask(TaskRequestDto request, CancellationToken cancellationToken = default)
     {
-        var task = new PlannedTask(
+        PlannedTask task = new PlannedTask(
             request.UserId,
             request.Title,
             request.Description,
@@ -34,33 +34,39 @@ public class TaskService
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> UpdateTask(UpdateTaskDto updateTaskDto,
+    public async Task<TaskResponseDto> UpdateTask(UpdateTaskDto update,
         CancellationToken cancellationToken = default)
     {
-        PlannedTask task = await GetTaskForUserOrThrowAsync(updateTaskDto.Id, updateTaskDto.UserId, cancellationToken);
-        task.UpdateTask(updateTaskDto.Title, updateTaskDto.Description, updateTaskDto.Deadline,
-            updateTaskDto.EstimatedDuration,
-            updateTaskDto.Priority, updateTaskDto.IconId, updateTaskDto.ColorId);
+        PlannedTask task = await GetTaskForUserOrThrowAsync(update.Id, update.UserId, cancellationToken);
+        
+        task.UpdateTask(update.Title, update.Description, update.Deadline,
+            update.EstimatedDuration,
+            update.Priority, update.IconId, update.ColorId);
+       
         await _taskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> CompleteTask(CompletionDetailsDto completionDetailsDto,
+    public async Task<TaskResponseDto> CompleteTask(CompletionDetailsDto details,
         CancellationToken cancellationToken = default)
     {
         PlannedTask task =
-            await GetTaskForUserOrThrowAsync(completionDetailsDto.Id, completionDetailsDto.UserId, cancellationToken);
-        task.Complete(completionDetailsDto.ActualDuration, completionDetailsDto.Mood);
+            await GetTaskForUserOrThrowAsync(details.Id, details.UserId, cancellationToken);
+        
+        task.Complete(details.ActualDuration, details.Mood);
+        
         await _taskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> UpdateCompletionDetails(CompletionDetailsDto completionDetailsDto,
+    public async Task<TaskResponseDto> UpdateCompletionDetails(CompletionDetailsDto details,
         CancellationToken cancellationToken = default)
     {
         PlannedTask task =
-            await GetTaskForUserOrThrowAsync(completionDetailsDto.Id, completionDetailsDto.UserId, cancellationToken);
-        task.UpdateCompletionDetails(completionDetailsDto.ActualDuration, completionDetailsDto.Mood);
+            await GetTaskForUserOrThrowAsync(details.Id, details.UserId, cancellationToken);
+       
+        task.UpdateCompletionDetails(details.ActualDuration, details.Mood);
+        
         await _taskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }

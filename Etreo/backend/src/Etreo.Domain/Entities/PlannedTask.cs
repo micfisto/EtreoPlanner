@@ -79,7 +79,7 @@ public class PlannedTask
         if(Status != PlannedTaskStatus.Completed)
             return;
 
-        ActualDuration = actualDuration;
+        ActualDuration = DomainValidators.ValidateDuration(actualDuration);
         Mood = mood;
         
         Touch();

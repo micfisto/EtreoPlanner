@@ -26,9 +26,10 @@ public class Event
         StartAt = DomainValidators.ValidateNotDefault(startAt);
 
         Id = Guid.NewGuid();
-        UpdatedAt = DateTime.UtcNow;
         IconId = iconId;
         ColorId = colorId;
+        
+        Touch();
     }
 
     private void Touch()
@@ -36,45 +37,17 @@ public class Event
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void Rename(string newTitle)
+    public void UpdateEvent(string title, DateTime startAt, TimeSpan? duration, string? location, string? description,
+        Guid? iconId, Guid? colorId)
     {
-        Title = DomainValidators.ValidateTitle(newTitle);
-        Touch();
-    }
-
-    public void ChangeDescription(string? newDescription)
-    {
-        Description = DomainValidators.ValidateDescription(newDescription);
-        Touch();
-    }
-
-    public void ChangeStartAt(DateTime newStartAt)
-    {
-        StartAt = DomainValidators.ValidateNotDefault(newStartAt);
-        Touch();
-    }
-
-    public void ChangeLocation(string? newLocation)
-    {
-        Location = ValidateLocation(newLocation);
-        Touch();
-    }
-
-    public void ChangeIcon(Guid? newIconId)
-    {
-        IconId = newIconId;
-        Touch();
-    }
-
-    public void ChangeColor(Guid? newColorId)
-    {
-        ColorId = newColorId;
-        Touch();
-    }
-
-    public void ChangeDuration(TimeSpan? newDuration)
-    {
-        Duration = DomainValidators.ValidateDuration(newDuration);
+        Title = DomainValidators.ValidateTitle(title);
+        Description = DomainValidators.ValidateDescription(description);
+        Duration = DomainValidators.ValidateDuration(duration);
+        Location = ValidateLocation(location);
+        StartAt = DomainValidators.ValidateNotDefault(startAt);
+        
+        IconId = iconId;
+        ColorId = colorId;
         Touch();
     }
 

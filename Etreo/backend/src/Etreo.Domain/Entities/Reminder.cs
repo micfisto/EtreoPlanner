@@ -15,31 +15,22 @@ public class Reminder
         Title = DomainValidators.ValidateTitle(title);
         Description = DomainValidators.ValidateDescription(description);
         RemindAt = DomainValidators.ValidateNotDefault(remindAt);
-        
+
         Id = Guid.NewGuid();
-        UpdatedAt = DateTime.UtcNow;
+        Touch();
     }
-    
+
     private void Touch()
     {
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void Rename(string newTitle)
+    public void UpdateReminder(string title, string? description, DateTime remindAt)
     {
-        Title = DomainValidators.ValidateTitle(newTitle);
-        Touch();
-    }
+        Title = DomainValidators.ValidateTitle(title);
+        Description = DomainValidators.ValidateDescription(description);
+        RemindAt = DomainValidators.ValidateNotDefault(remindAt);
 
-    public void ChangeDescription(string? newDescription)
-    {
-        Description = DomainValidators.ValidateDescription(newDescription);
-        Touch();
-    }
-
-    public void ChangePlannedDate(DateTime newPlannedDate)
-    {
-        RemindAt = DomainValidators.ValidateNotDefault(newPlannedDate);
         Touch();
     }
 }

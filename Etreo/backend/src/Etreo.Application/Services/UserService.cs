@@ -17,26 +17,26 @@ public class UserService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<UserResponseDto> CreateUser(CreateUserDto createUserDto,
+    public async Task<UserResponseDto> CreateUser(CreateUserDto create,
         CancellationToken cancellationToken = default)
     {
         User? existingUser =
-            await _userRepository.GetByLoginOrEmailAsync(createUserDto.Login, createUserDto.Email, cancellationToken);
+            await _userRepository.GetByLoginOrEmailAsync(create.Login, create.Email, cancellationToken);
         if (existingUser is not null)
         {
-            if (string.Equals(createUserDto.Login, existingUser.Login, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(create.Login, existingUser.Login, StringComparison.OrdinalIgnoreCase))
                 throw new AppException(UserErrors.LoginAlreadyExists);
-            if (string.Equals(createUserDto.Email, existingUser.Email, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(create.Email, existingUser.Email, StringComparison.OrdinalIgnoreCase))
                 throw new AppException(UserErrors.EmailAlreadyExists);
         }
 
-        string passwordHash = _passwordHasher.Hash(createUserDto.Password);
+        string passwordHash = _passwordHasher.Hash(create.Password);
 
         User user = new User(
-            createUserDto.Login,
-            createUserDto.Username,
+            create.Login,
+            create.Username,
             passwordHash,
-            createUserDto.Email);
+            create.Email);
 
         await _userRepository.AddAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
@@ -44,55 +44,55 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> UpdateUserProfile(UpdateUserProfileDto updateDto,
+    public async Task<UserResponseDto> UpdateUserProfile(UpdateUserProfileDto update,
         CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowASync(updateDto.Id, cancellationToken);
+        User user = await GetUserOrThrowAsync(update.Id, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(updateDto.Login) || !string.IsNullOrWhiteSpace(updateDto.Email))
+        if (!string.IsNullOrWhiteSpace(update.Login) || !string.IsNullOrWhiteSpace(update.Email))
         {
             User? existingUser = await _userRepository.GetByLoginOrEmailAsync(
-                updateDto.Login ?? string.Empty,
-                updateDto.Email ?? string.Empty,
+                update.Login ?? string.Empty,
+                update.Email ?? string.Empty,
                 cancellationToken);
 
-            if (existingUser is not null && existingUser.Id != updateDto.Id)
+            if (existingUser is not null && existingUser.Id != update.Id)
             {
-                if (!string.IsNullOrWhiteSpace(updateDto.Login) &&
-                    string.Equals(updateDto.Login, existingUser.Login,
+                if (!string.IsNullOrWhiteSpace(update.Login) &&
+                    string.Equals(update.Login, existingUser.Login,
                         StringComparison.OrdinalIgnoreCase))
                     throw new AppException(UserErrors.LoginAlreadyExists);
 
-                if (!string.IsNullOrWhiteSpace(updateDto.Email) &&
-                    string.Equals(updateDto.Email, existingUser.Email,
+                if (!string.IsNullOrWhiteSpace(update.Email) &&
+                    string.Equals(update.Email, existingUser.Email,
                         StringComparison.OrdinalIgnoreCase))
                     throw new AppException(UserErrors.EmailAlreadyExists);
             }
         }
 
-        if (!string.IsNullOrWhiteSpace(updateDto.Login))
-            user.ChangeLogin(updateDto.Login);
+        if (!string.IsNullOrWhiteSpace(update.Login))
+            user.ChangeLogin(update.Login);
 
-        if (!string.IsNullOrWhiteSpace(updateDto.Username))
-            user.ChangeUsername(updateDto.Username);
+        if (!string.IsNullOrWhiteSpace(update.Username))
+            user.ChangeUsername(update.Username);
 
-        if (!string.IsNullOrWhiteSpace(updateDto.Email))
-            user.ChangeEmail(updateDto.Email);
+        if (!string.IsNullOrWhiteSpace(update.Email))
+            user.ChangeEmail(update.Email);
 
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> ChangePassword(ChangePasswordDto changePasswordDto,
+    public async Task<UserResponseDto> ChangePassword(ChangePasswordDto change,
         CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowASync(changePasswordDto.Id, cancellationToken);
+        User user = await GetUserOrThrowAsync(change.Id, cancellationToken);
 
-        if (_passwordHasher.Verify(changePasswordDto.OldPassword, user.PasswordHash) == false)
+        if (_passwordHasher.Verify(change.OldPassword, user.PasswordHash) == false)
             throw new AppException(UserErrors.InvalidPassword);
 
-        string newPasswordHash = _passwordHasher.Hash(changePasswordDto.NewPassword);
+        string newPasswordHash = _passwordHasher.Hash(change.NewPassword);
         user.ChangePassword(newPasswordHash);
 
         await _userRepository.SaveChangesAsync(cancellationToken);
@@ -102,26 +102,26 @@ public class UserService
 
     public async Task DeactivateProfile(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowASync(id, cancellationToken);
+        User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Deactivate();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteProfile(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowASync(id, cancellationToken);
+        User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Delete();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
     public async Task RecoverProfile(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowASync(id, cancellationToken);
+        User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Recover();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<User> GetUserOrThrowASync(Guid id, CancellationToken cancellationToken)
+    private async Task<User> GetUserOrThrowAsync(Guid id, CancellationToken cancellationToken)
     {
         User? user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)
