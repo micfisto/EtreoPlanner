@@ -23,7 +23,6 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\src\Etreo.Domain\Etreo.Domain.csproj" />
-      <ProjectReference Include="..\Etreo.Domain\Etreo.Domain.csproj" />
     </ItemGroup>
 
 </Project>

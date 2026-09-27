@@ -12,7 +12,7 @@ public static class UserErrors
     public static readonly Error EmailEmpty =  new("user.email_empty");
     public static readonly Error EmailTooLong = new("user.email_long");
     public static readonly Error InvalidEmail = new("user.invalid_email");
-    
+
     public static readonly Error UsernameEmpty =  new("user.username_empty");
     public static readonly Error UsernameTooShort = new("user.username_shorter");
     public static readonly Error UsernameTooLong = new("user.username_long");
@@ -21,4 +21,8 @@ public static class UserErrors
     public static readonly Error CannotDeactivated = new("user.cannot_deactivated");
     public static readonly Error NotRecoverable = new("user.not_recoverable");
     public static readonly Error AlreadyDeleted = new("user.already_deleted");
+    
+    public static readonly Error LoginAlreadyExists = new("user.login_exists");
+    public static readonly Error EmailAlreadyExists = new("user.email_exists");
+    public static readonly Error InvalidPassword = new("user.invalid_password");
 }

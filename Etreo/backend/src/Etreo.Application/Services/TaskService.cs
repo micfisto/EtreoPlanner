@@ -20,12 +20,12 @@ public class TaskService
         var task = new PlannedTask(
             request.UserId,
             request.Title,
-            request?.Description,
-            request?.Deadline,
-            request?.EstimatedDuration,
-            request?.Priority,
-            request?.IconId,
-            request?.ColorId
+            request.Description,
+            request.Deadline,
+            request.EstimatedDuration,
+            request.Priority,
+            request.IconId,
+            request.ColorId
         );
 
         await _taskRepository.AddAsync(task, cancellationToken);
@@ -34,94 +34,69 @@ public class TaskService
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> UpdateTask(UpdateTaskDto updateTaskDto, CancellationToken cancellationToken = default)
+    public async Task<TaskResponseDto> UpdateTask(UpdateTaskDto updateTaskDto,
+        CancellationToken cancellationToken = default)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(updateTaskDto.Id, cancellationToken);
-        if (task is null)
-            throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
-        if (task.UserId != updateTaskDto.UserId)
-            throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-        
-        task.UpdateTask(updateTaskDto.Title, updateTaskDto.Description, updateTaskDto.Deadline, updateTaskDto.EstimatedDuration,
+        PlannedTask task = await GetTaskForUserOrThrowAsync(updateTaskDto.Id, updateTaskDto.UserId, cancellationToken);
+        task.UpdateTask(updateTaskDto.Title, updateTaskDto.Description, updateTaskDto.Deadline,
+            updateTaskDto.EstimatedDuration,
             updateTaskDto.Priority, updateTaskDto.IconId, updateTaskDto.ColorId);
-
         await _taskRepository.SaveChangesAsync(cancellationToken);
-
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> CompleteTask(CompletionDetailsDto completionDetailsDto, CancellationToken cancellationToken = default)
+    public async Task<TaskResponseDto> CompleteTask(CompletionDetailsDto completionDetailsDto,
+        CancellationToken cancellationToken = default)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(completionDetailsDto.Id, cancellationToken);
-        if (task is null)
-            throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
-        if (task.UserId != completionDetailsDto.UserId)
-            throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-
-        
+        PlannedTask task =
+            await GetTaskForUserOrThrowAsync(completionDetailsDto.Id, completionDetailsDto.UserId, cancellationToken);
         task.Complete(completionDetailsDto.ActualDuration, completionDetailsDto.Mood);
-
         await _taskRepository.SaveChangesAsync(cancellationToken);
-
         return MapToResponseDto(task);
     }
 
-    public async Task<TaskResponseDto> UpdateCompletionDetails(CompletionDetailsDto completionDetailsDto, CancellationToken cancellationToken = default)
+    public async Task<TaskResponseDto> UpdateCompletionDetails(CompletionDetailsDto completionDetailsDto,
+        CancellationToken cancellationToken = default)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(completionDetailsDto.Id, cancellationToken);
-        if (task is null)
-            throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
-        if (task.UserId != completionDetailsDto.UserId)
-            throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-
-        
+        PlannedTask task =
+            await GetTaskForUserOrThrowAsync(completionDetailsDto.Id, completionDetailsDto.UserId, cancellationToken);
         task.UpdateCompletionDetails(completionDetailsDto.ActualDuration, completionDetailsDto.Mood);
-
         await _taskRepository.SaveChangesAsync(cancellationToken);
-
         return MapToResponseDto(task);
     }
 
     public async Task<TaskResponseDto> ReopenTask(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(id, cancellationToken);
-        if (task is null)
-            throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
-        if (task.UserId != userId)
-            throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-        
+        PlannedTask task = await GetTaskForUserOrThrowAsync(id, userId, cancellationToken);
         task.Reopen();
-
         await _taskRepository.SaveChangesAsync(cancellationToken);
-
         return MapToResponseDto(task);
     }
 
     public async Task<TaskResponseDto> CancelTask(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(id, cancellationToken);
-        if (task is null)
-            throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
-        if (task.UserId != userId)
-            throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-        
+        PlannedTask task = await GetTaskForUserOrThrowAsync(id, userId, cancellationToken);
         task.Cancel();
-
         await _taskRepository.SaveChangesAsync(cancellationToken);
-
         return MapToResponseDto(task);
     }
 
-    public async Task DeleteTask(Guid id,Guid userId, CancellationToken cancellationToken = default)
+    public async Task DeleteTask(Guid id, Guid userId, CancellationToken cancellationToken = default)
+    {
+        PlannedTask task = await GetTaskForUserOrThrowAsync(id, userId, cancellationToken);
+        await _taskRepository.DeleteAsync(task, cancellationToken);
+        await _taskRepository.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<PlannedTask> GetTaskForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         PlannedTask? task = await _taskRepository.GetByIdAsync(id, cancellationToken);
         if (task is null)
             throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
         if (task.UserId != userId)
             throw new AppException(GeneralErrors.AccessDeniedFor<PlannedTask>());
-        
-        await _taskRepository.DeleteAsync(task, cancellationToken);
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+
+        return task;
     }
 
     private static TaskResponseDto MapToResponseDto(PlannedTask task)
