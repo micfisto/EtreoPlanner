@@ -29,7 +29,7 @@ public class CustomColor
         Value = ValidateValue(value);
     }
     
-    private string ValidateCode(string code)
+    private static string ValidateCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
             throw new DomainException(GeneralErrors.CodeEmpty);
@@ -48,17 +48,17 @@ public class CustomColor
         return code;
     }
 
-    private string ValidateValue(string value)
+    private static string ValidateValue(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
             throw new DomainException(CustomColorErrors.ValueEmpty);
 
         value = value.Trim();
         
-        if (value.Length < 6)
+        if (value.Length < 7)
             throw new DomainException(CustomColorErrors.ValueTooShort);
 
-        if (value.Length > 6)
+        if (value.Length > 7)
             throw new DomainException(CustomColorErrors.ValueTooLong);
 
         if (!ValueRegex.IsMatch(value))

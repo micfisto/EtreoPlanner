@@ -18,6 +18,16 @@ public class Icon
         FilePath = ValidateFilePath(filePath);
     }
 
+    public void ChangeCode(string code)
+    {
+        Code = ValidateCode(code);
+    }
+
+    public void ChangeFilePath(string filePath)
+    {
+        FilePath = ValidateFilePath(filePath);
+    }
+    
     private static string ValidateFilePath(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath))
