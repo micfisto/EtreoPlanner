@@ -1,6 +1,6 @@
 ﻿namespace Etreo.Domain.Errors;
 
-public class ColorErrors
+public class CustomColorErrors
 {
     public static readonly Error ValueEmpty = new("color.value_empty");
     public static readonly Error ValueTooShort = new("color.value_too_short");

@@ -3,7 +3,7 @@ using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Entities;
 
-public class Color
+public class CustomColor
 {
     public Guid Id { get; private set; }
     public string Code { get; private set; }
@@ -12,14 +12,23 @@ public class Color
     private static readonly Regex CodeRegex = new(@"^[a-z0-9-_]+$");
     private static readonly Regex ValueRegex = new(@"^#[0-9a-fA-F]+$");
 
-    public Color(string code, string value)
+    public CustomColor(string code, string value)
     {
         Id = Guid.NewGuid();
         Code = ValidateCode(code);
         Value = ValidateValue(value);
     }
 
-
+    public void ChangeCode(string code)
+    {
+        Code = ValidateCode(code);
+    }
+    
+    public void ChangeValue(string value)
+    {
+        Value = ValidateValue(value);
+    }
+    
     private string ValidateCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -42,18 +51,18 @@ public class Color
     private string ValidateValue(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
-            throw new DomainException(ColorErrors.ValueEmpty);
+            throw new DomainException(CustomColorErrors.ValueEmpty);
 
         value = value.Trim();
         
         if (value.Length < 6)
-            throw new DomainException(ColorErrors.ValueTooShort);
+            throw new DomainException(CustomColorErrors.ValueTooShort);
 
         if (value.Length > 6)
-            throw new DomainException(ColorErrors.ValueTooLong);
+            throw new DomainException(CustomColorErrors.ValueTooLong);
 
         if (!ValueRegex.IsMatch(value))
-            throw new DomainException(ColorErrors.ValueInvalid);
+            throw new DomainException(CustomColorErrors.ValueInvalid);
 
         return value;
     }
