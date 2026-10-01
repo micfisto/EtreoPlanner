@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Infrastructure", "src
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.Domain.Test", "tests\Etreo.Domain.Test\Etreo.Domain.Test.csproj", "{47ED8725-2A62-46AB-8841-B90540B902E3}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.WebApi", "Etreo.WebApi\Etreo.WebApi.csproj", "{46334EB7-053B-43B0-A3EE-0624BC2140F7}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Etreo.WebApi", "src\Etreo.WebApi\Etreo.WebApi.csproj", "{46334EB7-053B-43B0-A3EE-0624BC2140F7}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

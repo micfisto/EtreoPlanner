@@ -1,0 +1,6 @@
+@Etreo.WebApi_HostAddress = http://localhost:5118
+
+GET {{Etreo.WebApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
