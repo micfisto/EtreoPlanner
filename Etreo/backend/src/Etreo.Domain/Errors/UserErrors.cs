@@ -3,8 +3,8 @@
 public static class UserErrors
 {
     public static readonly Error LoginEmpty = new("user.login_empty");
-    public static readonly Error LoginTooShort = new("user.login_shorter");
-    public static readonly Error LoginTooLong = new("user.login_longer");
+    public static readonly Error LoginTooShort = new("user.login_too_short");
+    public static readonly Error LoginTooLong = new("user.login_too_long");
     public static readonly Error InvalidLogin = new("user.invalid_login");
     
     public static readonly Error PasswordEmpty =  new("user.password_empty");
@@ -18,11 +18,13 @@ public static class UserErrors
     public static readonly Error UsernameTooLong = new("user.username_long");
     public static readonly Error InvalidUsername = new("user.invalid_username");
 
-    public static readonly Error CannotDeactivated = new("user.cannot_deactivated");
+    public static readonly Error CannotDeactivated = new("user.cannot_be_deactivated");
     public static readonly Error NotRecoverable = new("user.not_recoverable");
     public static readonly Error AlreadyDeleted = new("user.already_deleted");
     
     public static readonly Error LoginAlreadyExists = new("user.login_exists");
     public static readonly Error EmailAlreadyExists = new("user.email_exists");
     public static readonly Error InvalidPassword = new("user.invalid_password");
+
+    public static readonly Error NotActive = new("user.not_active");
 }
