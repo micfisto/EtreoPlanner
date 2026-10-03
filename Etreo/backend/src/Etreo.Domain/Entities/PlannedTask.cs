@@ -1,4 +1,5 @@
-﻿using Etreo.Domain.Enums;
+﻿using Etreo.Domain.Common;
+using Etreo.Domain.Enums;
 
 namespace Etreo.Domain.Entities;
 

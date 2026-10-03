@@ -1,4 +1,6 @@
-﻿namespace Etreo.Domain.Entities;
+﻿using Etreo.Domain.Common;
+
+namespace Etreo.Domain.Entities;
 
 public class Reminder
 {

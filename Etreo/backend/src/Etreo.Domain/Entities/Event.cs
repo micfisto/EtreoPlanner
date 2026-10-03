@@ -1,4 +1,5 @@
-﻿using Etreo.Domain.Errors;
+﻿using Etreo.Domain.Common;
+using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Entities;
 
