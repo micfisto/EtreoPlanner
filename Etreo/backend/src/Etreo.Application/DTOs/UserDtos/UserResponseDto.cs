@@ -1,4 +1,4 @@
-﻿namespace Etreo.Application.DTOs;
+﻿namespace Etreo.Application.DTOs.UserDtos;
 
 public record UserResponseDto(
     Guid Is,

@@ -1,4 +1,4 @@
-﻿namespace Etreo.Application.DTOs;
+﻿namespace Etreo.Application.DTOs.EventDtos;
 
 public record EventResponseDto(
     Guid Id,

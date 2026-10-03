@@ -1,4 +1,4 @@
-﻿namespace Etreo.Application.DTOs;
+﻿namespace Etreo.Application.DTOs.ReminderDtos;
 
 public record ReminderResponseDto(
     Guid Id,

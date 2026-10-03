@@ -1,6 +1,6 @@
 ﻿using Etreo.Domain.Enums;
 
-namespace Etreo.Application.DTOs;
+namespace Etreo.Application.DTOs.TaskDtos;
 
 public record UpdateTaskDto(
     Guid Id,

@@ -1,6 +1,6 @@
 ﻿using Etreo.Domain.Errors;
 
-namespace Etreo.Domain;
+namespace Etreo.Domain.Common;
 
 internal static class DomainValidators
 {
