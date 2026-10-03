@@ -27,7 +27,7 @@ public class User
         PasswordHash = ValidateHashedPassword(passwordHash);
         Username = ValidateUsername(username);
         Email = ValidateEmail(email);
-        
+
         Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
         Status = UserStatus.Active;
@@ -35,30 +35,41 @@ public class User
 
     public void ChangeLogin(string newLogin)
     {
+        EnsureIsActive();
         Login = ValidateLogin(newLogin);
     }
 
     public void ChangePassword(string newPasswordHash)
     {
+        EnsureIsActive();
         PasswordHash = ValidateHashedPassword(newPasswordHash);
     }
 
     public void ChangeEmail(string newEmail)
     {
+        EnsureIsActive();
         Email = ValidateEmail(newEmail);
     }
 
     public void ChangeUsername(string newUsername)
     {
+        EnsureIsActive();
         Username = ValidateUsername(newUsername);
     }
 
     private void Anonymize()
     {
-        Login = $"delete_user_{Id}";
+        var shortId = Id.ToString("N")[..8];
+        Login = $"delete_user_{shortId}";
         PasswordHash = Guid.NewGuid().ToString("N");
-        Email = $"{Id}@example.deleted";
-        Username = $"delete_user_{Id}";
+        Email = $"{shortId}@example.deleted";
+        Username = $"delete_user_{shortId}";
+    }
+
+    private void EnsureIsActive()
+    {
+        if (Status != UserStatus.Active)
+            throw new DomainException(UserErrors.NotActive);
     }
 
     public void Deactivate()
@@ -91,7 +102,7 @@ public class User
             throw new DomainException(UserErrors.AlreadyDeleted);
 
         Anonymize();
-        
+
         Status = UserStatus.Deleted;
         DeactivatedAt = null;
     }
