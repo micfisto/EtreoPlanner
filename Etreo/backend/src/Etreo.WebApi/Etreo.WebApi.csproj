@@ -7,12 +7,15 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="DotNetEnv" Version="3.2.0" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.31" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.21"/>
         <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2"/>
     </ItemGroup>
 
     <ItemGroup>
       <ProjectReference Include="..\Etreo.Application\Etreo.Application.csproj" />
+      <ProjectReference Include="..\Etreo.Infrastructure\Etreo.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>
