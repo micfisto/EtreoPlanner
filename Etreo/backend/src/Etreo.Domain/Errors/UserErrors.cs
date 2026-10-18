@@ -14,8 +14,8 @@ public static class UserErrors
     public static readonly Error InvalidEmail = new("user.invalid_email");
 
     public static readonly Error UsernameEmpty =  new("user.username_empty");
-    public static readonly Error UsernameTooShort = new("user.username_shorter");
-    public static readonly Error UsernameTooLong = new("user.username_long");
+    public static readonly Error UsernameTooShort = new("user.username_too_short");
+    public static readonly Error UsernameTooLong = new("user.username_too_long");
     public static readonly Error InvalidUsername = new("user.invalid_username");
 
     public static readonly Error CannotDeactivated = new("user.cannot_be_deactivated");

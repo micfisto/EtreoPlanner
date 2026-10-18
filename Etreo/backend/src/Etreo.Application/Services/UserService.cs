@@ -18,7 +18,7 @@ public class UserService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<UserResponseDto> CreateUser(CreateUserDto create,
+    public async Task<UserResponseDto> CreateUserAsync(CreateUserDto create,
         CancellationToken cancellationToken = default)
     {
         User? existingUser =
@@ -45,7 +45,7 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> UpdateUserProfile(UpdateUserProfileDto update,
+    public async Task<UserResponseDto> UpdateUserProfileAsync(UpdateUserProfileDto update,
         CancellationToken cancellationToken = default)
     {
         User user = await GetUserOrThrowAsync(update.Id, cancellationToken);
@@ -85,7 +85,7 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> ChangePassword(ChangePasswordDto change,
+    public async Task<UserResponseDto> ChangePasswordAsync(ChangePasswordDto change,
         CancellationToken cancellationToken = default)
     {
         User user = await GetUserOrThrowAsync(change.Id, cancellationToken);
@@ -101,21 +101,21 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task DeactivateProfile(Guid id, CancellationToken cancellationToken = default)
+    public async Task DeactivateProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Deactivate();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task DeleteProfile(Guid id, CancellationToken cancellationToken = default)
+    public async Task DeleteProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Delete();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task RecoverProfile(Guid id, CancellationToken cancellationToken = default)
+    public async Task RecoverProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User user = await GetUserOrThrowAsync(id, cancellationToken);
         user.Recover();
