@@ -1,6 +1,6 @@
 using DotNetEnv;
 using Etreo.Application.Common.DependencyInjection;
-using Etreo.Infrastructure.Authentification;
+using Etreo.Infrastructure.Common;
 using Microsoft.AspNetCore.Diagnostics;
 
 Env.Load();
@@ -9,12 +9,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("JwtSettings"));
-builder.Services.AddScoped<JwtTokenGenerator>();
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+builder.Services.InfrastructureService(builder.Configuration);
 builder.Services.AddApplicationService();
 
 builder.Services.AddCors(options =>
