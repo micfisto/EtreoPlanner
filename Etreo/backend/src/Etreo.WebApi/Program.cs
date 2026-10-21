@@ -2,6 +2,7 @@ using DotNetEnv;
 using Etreo.Application.Common.DependencyInjection;
 using Etreo.Infrastructure.Common;
 using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.RateLimiting;
 
 Env.Load();
 
@@ -14,6 +15,16 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.InfrastructureService(builder.Configuration);
 builder.Services.AddApplicationService();
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("AuthPolicy", limitOptions =>
+    {
+        limitOptions.PermitLimit = 5;
+        limitOptions.Window = TimeSpan.FromSeconds(10);
+        limitOptions.QueueLimit = 10;
+    });
+});
 
 builder.Services.AddCors(options =>
 {
@@ -40,6 +51,7 @@ app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 
