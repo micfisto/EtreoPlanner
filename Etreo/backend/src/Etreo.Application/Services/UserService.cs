@@ -1,5 +1,4 @@
 ﻿using Etreo.Application.Common.Interfaces;
-using Etreo.Application.DTOs;
 using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Errors;
 using Etreo.Domain.Entities;
