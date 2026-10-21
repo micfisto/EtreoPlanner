@@ -1,6 +1,3 @@
 ﻿namespace Etreo.Application.DTOs.UserDtos;
 
-public record ChangePasswordDto(
-    Guid Id,
-    string OldPassword,
-    string NewPassword);
+public record ChangePasswordDto(string OldPassword, string NewPassword);
