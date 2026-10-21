@@ -25,6 +25,4 @@ public class UserController : ControllerBase
         var result = await _userService.UpdateUserProfileAsync(target, cancellationToken);
         return StatusCode(StatusCodes.Status200OK, result);
     }
-    
-    
 }
