@@ -48,34 +48,39 @@ public class UserService
     public async Task<UserResponseDto> UpdateUserProfileAsync(UpdateUserProfileDto update,
         CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(update.Id, cancellationToken);
+        User currentUser = await GetUserOrThrowAsync(update.Id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Username))
-            user.ChangeUsername(update.Username);
+            currentUser.ChangeUsername(update.Username);
 
-        if (!string.IsNullOrWhiteSpace(update.Login) && !string.Equals(update.Login, user.Login,
-                StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(update.Login))
         {
-            User? existingUserByLogin = await _userRepository.GetByLoginAsync(update.Login, cancellationToken);
+            string normalizedLogin = update.Login.Trim().ToLowerInvariant();
 
-            if (existingUserByLogin is not null && existingUserByLogin.Id != update.Id)
-                throw new AppException(UserErrors.LoginAlreadyExists);
-
-            user.ChangeLogin(update.Login);
+            if (!string.Equals(normalizedLogin, currentUser.Login, StringComparison.OrdinalIgnoreCase))
+            {
+                User? existingUserByLogin = await _userRepository.GetByLoginAsync(normalizedLogin, cancellationToken);
+                if (existingUserByLogin is not null && existingUserByLogin.Id != currentUser.Id)
+                    throw new AppException(UserErrors.LoginAlreadyExists);
+                currentUser.ChangeLogin(update.Login);
+            }
         }
 
-        if (!string.IsNullOrWhiteSpace(update.Email) && !string.Equals(update.Email, user.Email,
-                StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(update.Email))
         {
-            User? existingUserByEmail = await _userRepository.GetByEmailAsync(update.Email, cancellationToken);
-            if (existingUserByEmail is not null && existingUserByEmail.Id != update.Id)
-                throw new AppException(UserErrors.EmailAlreadyExists);
-            user.ChangeEmail(update.Email);
+            string normalizedEmail = update.Email.Trim().ToLowerInvariant();
+            if(!string.Equals(normalizedEmail, currentUser.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                User? existingUserByEmail = await _userRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
+                if (existingUserByEmail is not null && existingUserByEmail.Id != update.Id)
+                    throw new AppException(UserErrors.EmailAlreadyExists);
+                currentUser.ChangeEmail(update.Email);
+            }
         }
 
         await _userRepository.SaveChangesAsync(cancellationToken);
 
-        return MapToUserResponseDto(user);
+        return MapToUserResponseDto(currentUser);
     }
 
     public async Task<UserResponseDto> ChangePasswordAsync(ChangePasswordDto change,
@@ -132,7 +137,11 @@ public class UserService
     {
         User? user = await _userRepository.GetByLoginOrEmailAsync(loginRequestDto.LoginOrEmail, cancellationToken);
         if (user is null)
-            throw new AppException(UserErrors.InvalidLogin);
+            throw new AppException(UserErrors.InvalidLoginOrEmail);
+
+        if (_passwordHasher.Verify(loginRequestDto.Password, user.PasswordHash) == false)
+            throw new AppException(UserErrors.InvalidPassword);
+
         return MapToUserResponseDto(user);
     }
 
