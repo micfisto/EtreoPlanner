@@ -17,3 +17,6 @@ Thumbs.db
 .obsidian/
 **/.obsidian/
 docs/*
+
+
+**/.env
