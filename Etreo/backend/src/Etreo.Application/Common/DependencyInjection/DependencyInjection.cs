@@ -11,7 +11,7 @@ public static class DependencyInjection
         services.AddScoped<EventService>();
         services.AddScoped<IconService>();
         services.AddScoped<ReminderService>();
-        services.AddScoped<TaskService>();
+        services.AddScoped<PlannedTaskService>();
         services.AddScoped<UserService>();
 
         return services;

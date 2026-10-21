@@ -6,11 +6,11 @@ using Etreo.Domain.Errors;
 
 namespace Etreo.Application.Services;
 
-public class TaskService
+public class PlannedTaskService
 {
     private readonly ITaskRepository _taskRepository;
 
-    public TaskService(ITaskRepository taskRepository)
+    public PlannedTaskService(ITaskRepository taskRepository)
     {
         _taskRepository = taskRepository;
     }
