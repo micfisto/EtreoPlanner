@@ -24,9 +24,10 @@ public class IconService
         return MapToIconResponseDto(icon);
     }
 
-    public async Task<IconResponseDto> UpdateIconAsync(UpdateIconDto update, CancellationToken cancellationToken = default)
+    public async Task<IconResponseDto> UpdateIconAsync(Guid id, UpdateIconDto update,
+        CancellationToken cancellationToken = default)
     {
-        Icon icon = await GetIconByIdAsync(update.Id, cancellationToken);
+        Icon icon = await GetIconByIdAsync(id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Code))
             icon.ChangeCode(update.Code);

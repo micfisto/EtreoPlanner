@@ -25,10 +25,10 @@ public class CustomColorService
         return MapToColorResponseDto(customColor);
     }
 
-    public async Task<CustomColorResponseDto> UpdateCustomColorAsync(UpdateCustomColorDto update,
+    public async Task<CustomColorResponseDto> UpdateCustomColorAsync(Guid id, UpdateCustomColorDto update,
         CancellationToken cancellationToken = default)
     {
-        CustomColor customColor = await GetColorByIdAsync(update.Id, cancellationToken);
+        CustomColor customColor = await GetColorByIdAsync(id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Code))
             customColor.ChangeCode(update.Code);

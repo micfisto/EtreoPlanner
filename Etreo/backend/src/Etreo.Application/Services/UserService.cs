@@ -45,10 +45,10 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> UpdateUserProfileAsync(UpdateUserProfileDto update,
+    public async Task<UserResponseDto> Update(Guid id, UpdateUserProfileDto update,
         CancellationToken cancellationToken = default)
     {
-        User currentUser = await GetUserOrThrowAsync(update.Id, cancellationToken);
+        User currentUser = await GetUserOrThrowAsync(id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Username))
             currentUser.ChangeUsername(update.Username);
@@ -72,7 +72,7 @@ public class UserService
             if(!string.Equals(normalizedEmail, currentUser.Email, StringComparison.OrdinalIgnoreCase))
             {
                 User? existingUserByEmail = await _userRepository.GetByEmailAsync(normalizedEmail, cancellationToken);
-                if (existingUserByEmail is not null && existingUserByEmail.Id != update.Id)
+                if (existingUserByEmail is not null && existingUserByEmail.Id != currentUser.Id)
                     throw new AppException(UserErrors.EmailAlreadyExists);
                 currentUser.ChangeEmail(update.Email);
             }
@@ -83,10 +83,10 @@ public class UserService
         return MapToUserResponseDto(currentUser);
     }
 
-    public async Task<UserResponseDto> ChangePasswordAsync(ChangePasswordDto change,
+    public async Task<UserResponseDto> ChangePasswordAsync(Guid id, ChangePasswordDto change,
         CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(change.Id, cancellationToken);
+        User user = await GetUserOrThrowAsync(id, cancellationToken);
 
         if (_passwordHasher.Verify(change.OldPassword, user.PasswordHash) == false)
             throw new AppException(UserErrors.InvalidPassword);
