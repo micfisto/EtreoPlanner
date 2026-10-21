@@ -15,13 +15,14 @@ public class JwtTokenGenerator
         _jwtSettings = jwtSettings.Value;
     }
     
-    public string GenerateToken(Guid userId, string email, string username)
+    public string GenerateToken(Guid userId, string email, string username, string userRole)
     {
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, email),
             new Claim(JwtRegisteredClaimNames.Name, username),
+            new Claim(ClaimTypes.Role, userRole),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
 
