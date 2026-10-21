@@ -1,6 +1,7 @@
 ﻿using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Services;
 using Etreo.Infrastructure.Authentification;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Etreo.WebApi.Controllers;
@@ -24,25 +25,17 @@ public class AuthController : ControllerBase
         CancellationToken cancellationToken)
     {
         var user = await _userService.CreateUserAsync(createUserDto, cancellationToken);
-        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username);
+        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username, user.UserRole.ToString());
         return StatusCode(StatusCodes.Status201Created, new AuthResponseDto(token, user));
     }
 
     [HttpPost("auth")]
-    public async Task<ActionResult<AuthResponseDto>> Authentificate([FromBody] LoginRequestDto loginRequestDto,
+    public async Task<ActionResult<AuthResponseDto>> Authenticate([FromBody] LoginRequestDto loginRequestDto,
         CancellationToken cancellationToken)
     {
         var user = await _userService.ValidateCredentialsAsync(loginRequestDto, cancellationToken);
-        
-        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username);
+
+        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username, user.UserRole.ToString());
         return StatusCode(StatusCodes.Status200OK, new AuthResponseDto(token, user));
     }
-    
-    /*
-     TODO:
-     - Logout?
-     - Chek password in Auth?
-     - Change user role?
-     
-     */   
 }
