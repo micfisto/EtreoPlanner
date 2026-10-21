@@ -1,7 +1,10 @@
-﻿namespace Etreo.Application.DTOs.UserDtos;
+﻿using Etreo.Domain.Enums;
+
+namespace Etreo.Application.DTOs.UserDtos;
 
 public record UserResponseDto(
-    Guid Is,
+    Guid Id,
     string Login,
     string Username,
-    string Email);
+    string Email,
+    UserRole UserRole);
