@@ -1,8 +1,8 @@
 ﻿using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Services;
 using Etreo.Infrastructure.Authentification;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Etreo.WebApi.Controllers;
 
@@ -20,7 +20,8 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<ActionResult<AuthResponseDto>> CreateUser(
+    [EnableRateLimiting("AuthPolicy")]
+    public async Task<ActionResult<AuthResponseDto>> Create(
         [FromBody] CreateUserDto createUserDto,
         CancellationToken cancellationToken)
     {
@@ -30,11 +31,11 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("auth")]
+    [EnableRateLimiting("AuthPolicy")]
     public async Task<ActionResult<AuthResponseDto>> Authenticate([FromBody] LoginRequestDto loginRequestDto,
         CancellationToken cancellationToken)
     {
         var user = await _userService.ValidateCredentialsAsync(loginRequestDto, cancellationToken);
-
         var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username, user.UserRole.ToString());
         return StatusCode(StatusCodes.Status200OK, new AuthResponseDto(token, user));
     }

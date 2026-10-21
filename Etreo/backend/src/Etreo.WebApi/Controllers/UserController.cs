@@ -18,13 +18,12 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<UserResponseDto>> UpdateUser(
+    public async Task<ActionResult<UserResponseDto>> Update(
         Guid id,
         [FromBody] UpdateUserProfileDto updateUserDto,
         CancellationToken cancellationToken)
     {
-        var target = new UpdateUserProfileDto(id, updateUserDto.Login, updateUserDto.Username, updateUserDto.Email);
-        var result = await _userService.UpdateUserProfileAsync(target, cancellationToken);
+        var result = await _userService.Update(id, updateUserDto, cancellationToken);
         return StatusCode(StatusCodes.Status200OK, result);
     }
 
@@ -32,27 +31,26 @@ public class UserController : ControllerBase
     public async Task<ActionResult<UserResponseDto>> ChangePassword(Guid id,
         [FromBody] ChangePasswordDto changePasswordDto, CancellationToken cancellationToken)
     {
-        var target = new ChangePasswordDto(id, changePasswordDto.OldPassword, changePasswordDto.NewPassword);
-        var result = await _userService.ChangePasswordAsync(target, cancellationToken);
+        var result = await _userService.ChangePasswordAsync(id, changePasswordDto, cancellationToken);
         return StatusCode(StatusCodes.Status200OK, result);
     }
     
     [HttpPost("{id:guid}/deactivate")]
-    public async Task<ActionResult> DeactivateProfile(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         await _userService.DeactivateProfileAsync(id, cancellationToken);
         return NoContent();
     }
     
     [HttpPost("{id:guid}/recover")]
-    public async Task<ActionResult> RecoverProfile(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Recover(Guid id, CancellationToken cancellationToken)
     {
         await _userService.RecoverProfileAsync(id, cancellationToken);
         return NoContent();
     }
     
-    [HttpDelete("{id:guid}/delete")]
-    public async Task<ActionResult> DeleteProfile(Guid id, CancellationToken cancellationToken)
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         await _userService.DeleteProfileAsync(id, cancellationToken);
         return NoContent();

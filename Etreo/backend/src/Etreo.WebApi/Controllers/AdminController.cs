@@ -18,8 +18,8 @@ public class AdminController : ControllerBase
         _userService = userService;
     }
 
-    [HttpPatch("users/{id:guid}/role")]
-    public async Task<ActionResult<UserResponseDto>> ChangeUserRole(Guid id,
+    [HttpPost("users/{id:guid}/role")]
+    public async Task<ActionResult<UserResponseDto>> ChangeRole(Guid id,
         [FromBody] ChangeUserRoleDto changeUserRoleDto, CancellationToken cancellationToken)
     {
         var currentAdminIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -27,6 +27,6 @@ public class AdminController : ControllerBase
             return Unauthorized();
 
         var result = await _userService.ChangeRole(id, changeUserRoleDto.NewRole, currentAdminId, cancellationToken);
-        return Ok(result);
+        return StatusCode(StatusCodes.Status201Created, result);
     }
 }
