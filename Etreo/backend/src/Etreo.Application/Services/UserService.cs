@@ -3,6 +3,7 @@ using Etreo.Application.DTOs;
 using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Errors;
 using Etreo.Domain.Entities;
+using Etreo.Domain.Enums;
 using Etreo.Domain.Errors;
 
 namespace Etreo.Application.Services;
@@ -21,15 +22,14 @@ public class UserService
     public async Task<UserResponseDto> CreateUserAsync(CreateUserDto create,
         CancellationToken cancellationToken = default)
     {
-        User? existingUser =
-            await _userRepository.GetByLoginOrEmailAsync(create.Login, create.Email, cancellationToken);
-        if (existingUser is not null)
-        {
-            if (string.Equals(create.Login, existingUser.Login, StringComparison.OrdinalIgnoreCase))
-                throw new AppException(UserErrors.LoginAlreadyExists);
-            if (string.Equals(create.Email, existingUser.Email, StringComparison.OrdinalIgnoreCase))
-                throw new AppException(UserErrors.EmailAlreadyExists);
-        }
+        string normalizedLogin = create.Login.Trim().ToLowerInvariant();
+        string normalizedEmail = create.Email.Trim().ToLowerInvariant();
+
+        if (await _userRepository.GetByLoginAsync(normalizedLogin, cancellationToken) is not null)
+            throw new AppException(UserErrors.LoginAlreadyExists);
+
+        if (await _userRepository.GetByEmailAsync(normalizedEmail, cancellationToken) is not null)
+            throw new AppException(UserErrors.EmailAlreadyExists);
 
         string passwordHash = _passwordHasher.Hash(create.Password);
 
@@ -50,35 +50,28 @@ public class UserService
     {
         User user = await GetUserOrThrowAsync(update.Id, cancellationToken);
 
-        if (!string.IsNullOrWhiteSpace(update.Login) || !string.IsNullOrWhiteSpace(update.Email))
-        {
-            User? existingUser = await _userRepository.GetByLoginOrEmailAsync(
-                update.Login ?? string.Empty,
-                update.Email ?? string.Empty,
-                cancellationToken);
-
-            if (existingUser is not null && existingUser.Id != update.Id)
-            {
-                if (!string.IsNullOrWhiteSpace(update.Login) &&
-                    string.Equals(update.Login, existingUser.Login,
-                        StringComparison.OrdinalIgnoreCase))
-                    throw new AppException(UserErrors.LoginAlreadyExists);
-
-                if (!string.IsNullOrWhiteSpace(update.Email) &&
-                    string.Equals(update.Email, existingUser.Email,
-                        StringComparison.OrdinalIgnoreCase))
-                    throw new AppException(UserErrors.EmailAlreadyExists);
-            }
-        }
-
-        if (!string.IsNullOrWhiteSpace(update.Login))
-            user.ChangeLogin(update.Login);
-
         if (!string.IsNullOrWhiteSpace(update.Username))
             user.ChangeUsername(update.Username);
 
-        if (!string.IsNullOrWhiteSpace(update.Email))
+        if (!string.IsNullOrWhiteSpace(update.Login) && !string.Equals(update.Login, user.Login,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            User? existingUserByLogin = await _userRepository.GetByLoginAsync(update.Login, cancellationToken);
+
+            if (existingUserByLogin is not null && existingUserByLogin.Id != update.Id)
+                throw new AppException(UserErrors.LoginAlreadyExists);
+
+            user.ChangeLogin(update.Login);
+        }
+
+        if (!string.IsNullOrWhiteSpace(update.Email) && !string.Equals(update.Email, user.Email,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            User? existingUserByEmail = await _userRepository.GetByEmailAsync(update.Email, cancellationToken);
+            if (existingUserByEmail is not null && existingUserByEmail.Id != update.Id)
+                throw new AppException(UserErrors.EmailAlreadyExists);
             user.ChangeEmail(update.Email);
+        }
 
         await _userRepository.SaveChangesAsync(cancellationToken);
 
@@ -99,6 +92,18 @@ public class UserService
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return MapToUserResponseDto(user);
+    }
+
+    public async Task<UserResponseDto> ChangeRole(Guid targetUserId, UserRole userRole, Guid currentAdminId,
+        CancellationToken cancellationToken = default)
+    {
+        if (targetUserId == currentAdminId)
+            throw new AppException(UserErrors.CannotChangeOwnRole);
+
+        User targetUser = await GetUserOrThrowAsync(targetUserId, cancellationToken);
+        targetUser.ChangeRole(userRole);
+        await _userRepository.SaveChangesAsync(cancellationToken);
+        return MapToUserResponseDto(targetUser);
     }
 
     public async Task DeactivateProfileAsync(Guid id, CancellationToken cancellationToken = default)
@@ -122,7 +127,16 @@ public class UserService
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<User> GetUserOrThrowAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<UserResponseDto> ValidateCredentialsAsync(LoginRequestDto loginRequestDto,
+        CancellationToken cancellationToken = default)
+    {
+        User? user = await _userRepository.GetByLoginOrEmailAsync(loginRequestDto.LoginOrEmail, cancellationToken);
+        if (user is null)
+            throw new AppException(UserErrors.InvalidLogin);
+        return MapToUserResponseDto(user);
+    }
+
+    private async Task<User> GetUserOrThrowAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User? user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)
@@ -136,7 +150,8 @@ public class UserService
             user.Id,
             user.Login,
             user.Username,
-            user.Email
+            user.Email,
+            user.UserRole
         );
     }
 }
