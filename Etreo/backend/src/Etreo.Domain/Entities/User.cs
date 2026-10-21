@@ -12,6 +12,7 @@ public class User
     public string Login { get; private set; }
     public string PasswordHash { get; private set; }
     public string Email { get; private set; }
+    public UserRole UserRole { get; private set; } 
     public DateTime CreatedAt { get; private set; }
     private DateTime? DeactivatedAt { get; set; }
     private UserStatus Status { get; set; }
@@ -27,10 +28,25 @@ public class User
         PasswordHash = ValidateHashedPassword(passwordHash);
         Username = ValidateUsername(username);
         Email = ValidateEmail(email);
+        UserRole = UserRole.User;
 
         Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
         Status = UserStatus.Active;
+    }
+
+    public User(string login, string username, string passwordHash, string email, UserRole userRole) : this(login, username,
+        passwordHash, email)
+    {
+        UserRole = ValidateRole(userRole);
+    } 
+    
+    
+    private UserRole ValidateRole(UserRole userRole)
+    {
+        if (!Enum.IsDefined(typeof(UserRole), userRole))
+            throw new DomainException(UserErrors.InvalidRole);
+        return userRole;
     }
 
     public void ChangeLogin(string newLogin)
@@ -57,6 +73,12 @@ public class User
         Username = ValidateUsername(newUsername);
     }
 
+    public void ChangeRole(UserRole userRole)
+    {
+        EnsureIsActive();
+        UserRole = ValidateRole(userRole);
+    }
+    
     private void Anonymize()
     {
         var shortId = Id.ToString("N")[..8];
