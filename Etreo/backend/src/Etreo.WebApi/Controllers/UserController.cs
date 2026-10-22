@@ -1,5 +1,6 @@
 ﻿using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Services;
+using Etreo.WebApi.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,42 +18,44 @@ public class UserController : ControllerBase
         _userService = userService;
     }
 
-    [HttpPut("{id:guid}")]
-    public async Task<ActionResult<UserResponseDto>> Update(
-        Guid id,
-        [FromBody] UpdateUserProfileDto updateUserDto,
+    [HttpPut]
+    public async Task<ActionResult<UserResponseDto>> Update([FromBody] UpdateUserProfileDto update,
         CancellationToken cancellationToken)
     {
-        var result = await _userService.Update(id, updateUserDto, cancellationToken);
-        return StatusCode(StatusCodes.Status200OK, result);
+        var currentUserId = User.GetUserId();
+        var result = await _userService.UpdateAsync(currentUserId, update, cancellationToken);
+        return Ok(result);
     }
 
-    [HttpPost("{id:guid}/change-password")]
-    public async Task<ActionResult<UserResponseDto>> ChangePassword(Guid id,
-        [FromBody] ChangePasswordDto changePasswordDto, CancellationToken cancellationToken)
+    [HttpPost("change-password")]
+    public async Task<ActionResult<UserResponseDto>> ChangePassword([FromBody] ChangePasswordDto changePassword, CancellationToken cancellationToken)
     {
-        var result = await _userService.ChangePasswordAsync(id, changePasswordDto, cancellationToken);
-        return StatusCode(StatusCodes.Status200OK, result);
+        var currentUserId = User.GetUserId();
+        var result = await _userService.ChangePasswordAsync(currentUserId, changePassword, cancellationToken);
+        return Ok(result);
     }
     
-    [HttpPost("{id:guid}/deactivate")]
-    public async Task<ActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
+    [HttpPost("deactivate")]
+    public async Task<ActionResult> Deactivate(CancellationToken cancellationToken)
     {
-        await _userService.DeactivateProfileAsync(id, cancellationToken);
+        var currentUserId = User.GetUserId();
+        await _userService.DeactivateProfileAsync(currentUserId, cancellationToken);
         return NoContent();
     }
     
-    [HttpPost("{id:guid}/recover")]
-    public async Task<ActionResult> Recover(Guid id, CancellationToken cancellationToken)
+    [HttpPost("recover")]
+    public async Task<ActionResult> Recover(CancellationToken cancellationToken)
     {
-        await _userService.RecoverProfileAsync(id, cancellationToken);
+        var currentUserId = User.GetUserId();
+        await _userService.RecoverProfileAsync(currentUserId, cancellationToken);
         return NoContent();
     }
     
-    [HttpDelete("{id:guid}")]
-    public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    [HttpDelete]
+    public async Task<ActionResult> Delete(CancellationToken cancellationToken)
     {
-        await _userService.DeleteProfileAsync(id, cancellationToken);
+        var currentUserId = User.GetUserId();
+        await _userService.DeleteProfileAsync(currentUserId, cancellationToken);
         return NoContent();
     }
 }

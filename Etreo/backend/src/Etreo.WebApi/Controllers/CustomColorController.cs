@@ -21,22 +21,22 @@ public class CustomColorController : ControllerBase
     public async Task<ActionResult<CustomColorResponseDto>> Create(
         [FromBody] CustomColorRequestDto request, CancellationToken cancellationToken = default)
     {
-        var result = await _customColorService.CreateCustomColorAsync(request, cancellationToken);
+        var result = await _customColorService.CreateAsync(request, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, result);
     }
 
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<CustomColorResponseDto>> Update( Guid id, 
-        [FromBody] UpdateCustomColorDto updateDto, CancellationToken cancellationToken)
+        [FromBody] UpdateCustomColorDto update, CancellationToken cancellationToken)
     {
-        var result = await _customColorService.UpdateCustomColorAsync(id, updateDto, cancellationToken);
+        var result = await _customColorService.UpdateAsync(id, update, cancellationToken);
         return Ok(result);
     }
     
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
-        await _customColorService.DeleteCustomColorAsync(id, cancellationToken);
+        await _customColorService.DeleteAsync(id, cancellationToken);
         return NoContent();
     }
 }

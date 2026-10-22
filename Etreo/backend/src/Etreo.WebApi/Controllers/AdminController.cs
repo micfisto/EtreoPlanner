@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Services;
+using Etreo.WebApi.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,13 +21,10 @@ public class AdminController : ControllerBase
 
     [HttpPost("users/{id:guid}/role")]
     public async Task<ActionResult<UserResponseDto>> ChangeRole(Guid id,
-        [FromBody] ChangeUserRoleDto changeUserRoleDto, CancellationToken cancellationToken)
+        [FromBody] ChangeUserRoleDto role, CancellationToken cancellationToken)
     {
-        var currentAdminIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(currentAdminIdClaim, out var currentAdminId))
-            return Unauthorized();
-
-        var result = await _userService.ChangeRole(id, changeUserRoleDto.NewRole, currentAdminId, cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, result);
+        var currentAdminId = User.GetUserId();
+        var result = await _userService.ChangeRole(id, role.NewRole, currentAdminId, cancellationToken);
+        return Ok(result);
     }
 }
