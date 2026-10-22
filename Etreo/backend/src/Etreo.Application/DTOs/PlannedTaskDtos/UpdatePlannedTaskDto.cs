@@ -1,10 +1,8 @@
 ﻿using Etreo.Domain.Enums;
 
-namespace Etreo.Application.DTOs.TaskDtos;
+namespace Etreo.Application.DTOs.PlannedTaskDtos;
 
-public record UpdateTaskDto(
-    Guid Id,
-    Guid UserId,
+public record UpdatePlannedTaskDto(
     string Title,
     string? Description,
     DateTime? Deadline,

@@ -1,8 +1,8 @@
 ﻿using Etreo.Domain.Enums;
 
-namespace Etreo.Application.DTOs.TaskDtos;
+namespace Etreo.Application.DTOs.PlannedTaskDtos;
 
-public record TaskResponseDto(
+public record PlannedTaskResponseDto(
     Guid Id,
     Guid UserId,
     string Title,
