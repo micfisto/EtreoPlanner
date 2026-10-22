@@ -18,8 +18,4 @@
       <ProjectReference Include="..\Etreo.Infrastructure\Etreo.Infrastructure.csproj" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Middlewares\" />
-    </ItemGroup>
-
 </Project>
