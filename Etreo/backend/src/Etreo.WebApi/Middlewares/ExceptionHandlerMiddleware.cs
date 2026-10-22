@@ -2,6 +2,7 @@
 using System.Text.Json;
 using Etreo.Application.Errors;
 using Etreo.Domain.Errors;
+using Etreo.WebApi.Errors;
 
 namespace Etreo.WebApi.Middlewares;
 
@@ -43,6 +44,10 @@ public class ExceptionHandlerMiddleware
             case DomainException domainException:
                 errorCode = domainException.Error.Code;
                 statusCode = MapCodeToStatusCode(errorCode);
+                break;
+            case WebApiException webApiException:
+                errorCode = webApiException.Error.Code;
+                statusCode = HttpStatusCode.Unauthorized;
                 break;
         }
 

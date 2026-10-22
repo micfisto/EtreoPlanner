@@ -14,6 +14,7 @@ public static class GeneralErrors
     public static readonly Error CodeInvalid = new("general.code_invalid");
 
     public static readonly Error Forbidden = new("general.forbidden");
+    public static readonly Error Unauthorized = new("general.unauthorized");
     
     public static Error NotFoundFor<T>() => new ($"{typeof(T).Name.ToLower()}.not_found");
     public static Error AccessDeniedFor<T>() => new ($"{typeof(T).Name.ToLower()}.access_denied");
