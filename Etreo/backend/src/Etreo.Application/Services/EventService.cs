@@ -15,11 +15,11 @@ public class EventService
         _repository = repository;
     }
 
-    public async Task<EventResponseDto> CreateEvent(EventRequestDto request,
+    public async Task<EventResponseDto> CreateAsync(Guid userId, EventRequestDto request,
         CancellationToken cancellationToken = default)
     {
         Event @event = new Event(
-            request.UserId,
+            userId,
             request.Title,
             request.StartAt,
             request.Duration,
@@ -34,28 +34,28 @@ public class EventService
         return MapToEventResponseDto(@event);
     }
 
-    public async Task<EventResponseDto> UpdateEvent(EventResponseDto update,
+    public async Task<EventResponseDto> UpdateAsync(Guid id, Guid userId, EventRequestDto update,
         CancellationToken cancellationToken = default)
     {
         Event @event =
-            await GetEventForUserOrThrowAsync(update.Id, update.UserId, cancellationToken);
-       
+            await GetForUserOrThrowAsync(id, userId, cancellationToken);
+
         @event.UpdateEvent(update.Title, update.StartAt, update.Duration,
             update.Location, update.Description,
             update.IconId, update.ColorId);
-        
+
         await _repository.SaveChangesAsync(cancellationToken);
         return MapToEventResponseDto(@event);
     }
 
-    public async Task DeleteEvent(Guid id, Guid userId, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        Event @event = await GetEventForUserOrThrowAsync(id, userId, cancellationToken);
+        Event @event = await GetForUserOrThrowAsync(id, userId, cancellationToken);
         await _repository.DeleteAsync(@event, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<Event> GetEventForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
+    private async Task<Event> GetForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         Event? @event = await _repository.GetByIdAsync(id, cancellationToken);
         if (@event is null)

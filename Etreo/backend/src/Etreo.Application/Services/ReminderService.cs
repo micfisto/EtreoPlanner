@@ -16,11 +16,11 @@ public class ReminderService
     }
 
 
-    public async Task<ReminderResponseDto> CreateReminder(ReminderRequestDto request,
+    public async Task<ReminderResponseDto> CreateAsync(Guid userId, ReminderRequestDto request,
         CancellationToken cancellationToken = default)
     {
         Reminder reminder = new Reminder(
-            request.UserId,
+            userId,
             request.Title,
             request.Description,
             request.RemindAt
@@ -32,11 +32,11 @@ public class ReminderService
         return MapToReminderResponseDto(reminder);
     }
 
-    public async Task<ReminderResponseDto> UpdateReminder(ReminderResponseDto update,
+    public async Task<ReminderResponseDto> UpdateAsync(Guid id, Guid userId, ReminderRequestDto update,
         CancellationToken cancellationToken = default)
     {
         Reminder reminder =
-            await GetReminderForUserOrThrowAsync(update.Id, update.UserId, cancellationToken);
+            await GetForUserOrThrowAsync(id, userId, cancellationToken);
 
         reminder.UpdateReminder(update.Title, update.Description, update.RemindAt);
 
@@ -44,14 +44,14 @@ public class ReminderService
         return MapToReminderResponseDto(reminder);
     }
 
-    public async Task DeleteReminder(Guid id, Guid userId, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
-        Reminder reminder = await GetReminderForUserOrThrowAsync(id, userId, cancellationToken);
+        Reminder reminder = await GetForUserOrThrowAsync(id, userId, cancellationToken);
         await _repository.DeleteAsync(reminder, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<Reminder> GetReminderForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
+    private async Task<Reminder> GetForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
         Reminder? reminder = await _repository.GetByIdAsync(id, cancellationToken);
         if (reminder is null)

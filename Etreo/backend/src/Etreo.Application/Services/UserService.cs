@@ -18,7 +18,7 @@ public class UserService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<UserResponseDto> CreateUserAsync(CreateUserDto create,
+    public async Task<UserResponseDto> CreateAsync(CreateUserDto create,
         CancellationToken cancellationToken = default)
     {
         string normalizedLogin = create.Login.Trim().ToLowerInvariant();
@@ -44,10 +44,10 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    public async Task<UserResponseDto> Update(Guid id, UpdateUserProfileDto update,
+    public async Task<UserResponseDto> UpdateAsync(Guid id, UpdateUserProfileDto update,
         CancellationToken cancellationToken = default)
     {
-        User currentUser = await GetUserOrThrowAsync(id, cancellationToken);
+        User currentUser = await GetByIdAsync(id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Username))
             currentUser.ChangeUsername(update.Username);
@@ -85,7 +85,7 @@ public class UserService
     public async Task<UserResponseDto> ChangePasswordAsync(Guid id, ChangePasswordDto change,
         CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(id, cancellationToken);
+        User user = await GetByIdAsync(id, cancellationToken);
 
         if (_passwordHasher.Verify(change.OldPassword, user.PasswordHash) == false)
             throw new AppException(UserErrors.InvalidPassword);
@@ -104,7 +104,7 @@ public class UserService
         if (targetUserId == currentAdminId)
             throw new AppException(UserErrors.CannotChangeOwnRole);
 
-        User targetUser = await GetUserOrThrowAsync(targetUserId, cancellationToken);
+        User targetUser = await GetByIdAsync(targetUserId, cancellationToken);
         targetUser.ChangeRole(userRole);
         await _userRepository.SaveChangesAsync(cancellationToken);
         return MapToUserResponseDto(targetUser);
@@ -112,21 +112,21 @@ public class UserService
 
     public async Task DeactivateProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(id, cancellationToken);
+        User user = await GetByIdAsync(id, cancellationToken);
         user.Deactivate();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(id, cancellationToken);
+        User user = await GetByIdAsync(id, cancellationToken);
         user.Delete();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
     public async Task RecoverProfileAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        User user = await GetUserOrThrowAsync(id, cancellationToken);
+        User user = await GetByIdAsync(id, cancellationToken);
         user.Recover();
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
@@ -144,7 +144,7 @@ public class UserService
         return MapToUserResponseDto(user);
     }
 
-    private async Task<User> GetUserOrThrowAsync(Guid id, CancellationToken cancellationToken = default)
+    private async Task<User> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User? user = await _userRepository.GetByIdAsync(id, cancellationToken);
         if (user is null)

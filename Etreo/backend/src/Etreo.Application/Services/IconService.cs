@@ -15,7 +15,7 @@ public class IconService
         _iconRepository = iconRepository;
     }
 
-    public async Task<IconResponseDto> CreateIconAsync(IconRequestDto request, CancellationToken cancellationToken = default)
+    public async Task<IconResponseDto> CreateAsync(IconRequestDto request, CancellationToken cancellationToken = default)
     {
         Icon icon = new Icon(request.Code, request.FilePath);
         await _iconRepository.AddAsync(icon, cancellationToken);
@@ -23,10 +23,10 @@ public class IconService
         return MapToIconResponseDto(icon);
     }
 
-    public async Task<IconResponseDto> UpdateIconAsync(Guid id, UpdateIconDto update,
+    public async Task<IconResponseDto> UpdateAsync(Guid id, UpdateIconDto update,
         CancellationToken cancellationToken = default)
     {
-        Icon icon = await GetIconByIdAsync(id, cancellationToken);
+        Icon icon = await GetByIdAsync(id, cancellationToken);
 
         if (!string.IsNullOrWhiteSpace(update.Code))
             icon.ChangeCode(update.Code);
@@ -38,14 +38,14 @@ public class IconService
         return MapToIconResponseDto(icon);
     }
 
-    public async Task DeleteIconAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        Icon icon = await GetIconByIdAsync(id, cancellationToken);
+        Icon icon = await GetByIdAsync(id, cancellationToken);
         await _iconRepository.DeleteAsync(icon, cancellationToken);
         await _iconRepository.SaveChangesAsync(cancellationToken);
     }
 
-    private async Task<Icon> GetIconByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    private async Task<Icon> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         Icon? icon = await _iconRepository.GetByIdAsync(id, cancellationToken);
         if (icon is null)

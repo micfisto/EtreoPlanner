@@ -15,7 +15,7 @@ public class CustomColorService
         _customColorRepository = customColorRepository;
     }
 
-    public async Task<CustomColorResponseDto> CreateCustomColorAsync(CustomColorRequestDto request,
+    public async Task<CustomColorResponseDto> CreateAsync(CustomColorRequestDto request,
         CancellationToken cancellationToken = default)
     {
         CustomColor customColor = new CustomColor(request.Code, request.Value);
@@ -24,7 +24,7 @@ public class CustomColorService
         return MapToColorResponseDto(customColor);
     }
 
-    public async Task<CustomColorResponseDto> UpdateCustomColorAsync(Guid id, UpdateCustomColorDto update,
+    public async Task<CustomColorResponseDto> UpdateAsync(Guid id, UpdateCustomColorDto update,
         CancellationToken cancellationToken = default)
     {
         CustomColor customColor = await GetColorByIdAsync(id, cancellationToken);
@@ -38,7 +38,7 @@ public class CustomColorService
         return MapToColorResponseDto(customColor);
     }
 
-    public async Task DeleteCustomColorAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         CustomColor customColor = await GetColorByIdAsync(id, cancellationToken);
         await _customColorRepository.DeleteAsync(customColor, cancellationToken);
