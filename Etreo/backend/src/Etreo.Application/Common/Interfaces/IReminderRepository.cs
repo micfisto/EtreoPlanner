@@ -4,8 +4,8 @@ namespace Etreo.Application.Common.Interfaces;
 
 public interface IReminderRepository
 {
-    Task<Reminder> AddAsync(Reminder reminder, CancellationToken cancellationToken);
-    Task SaveChangesAsync(CancellationToken cancellationToken);
-    Task DeleteAsync(Reminder reminder, CancellationToken cancellationToken);
-    Task<Reminder?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task AddAsync(Reminder reminder, CancellationToken cancellationToken = default);
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    void Delete(Reminder reminder);
+    Task<Reminder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 }
