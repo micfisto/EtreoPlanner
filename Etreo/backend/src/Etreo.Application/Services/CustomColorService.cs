@@ -41,7 +41,7 @@ public class CustomColorService
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         CustomColor customColor = await GetColorByIdAsync(id, cancellationToken);
-        await _customColorRepository.DeleteAsync(customColor, cancellationToken);
+        _customColorRepository.Delete(customColor);
         await _customColorRepository.SaveChangesAsync(cancellationToken);
     }
 

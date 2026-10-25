@@ -41,7 +41,7 @@ public class IconService
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         Icon icon = await GetByIdAsync(id, cancellationToken);
-        await _iconRepository.DeleteAsync(icon, cancellationToken);
+        _iconRepository.Delete(icon);
         await _iconRepository.SaveChangesAsync(cancellationToken);
     }
 

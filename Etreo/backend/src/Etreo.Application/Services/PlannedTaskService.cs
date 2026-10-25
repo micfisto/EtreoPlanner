@@ -8,11 +8,11 @@ namespace Etreo.Application.Services;
 
 public class PlannedTaskService
 {
-    private readonly ITaskRepository _taskRepository;
+    private readonly IPlannedTaskRepository _plannedTaskRepository;
 
-    public PlannedTaskService(ITaskRepository taskRepository)
+    public PlannedTaskService(IPlannedTaskRepository plannedTaskRepository)
     {
-        _taskRepository = taskRepository;
+        _plannedTaskRepository = plannedTaskRepository;
     }
 
     public async Task<PlannedTaskResponseDto> CreateAsync(Guid currentUserId, PlannedTaskRequestDto request,
@@ -29,8 +29,8 @@ public class PlannedTaskService
             request.ColorId
         );
 
-        await _taskRepository.AddAsync(task, cancellationToken);
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.AddAsync(task, cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
 
         return MapToResponseDto(task);
     }
@@ -44,7 +44,7 @@ public class PlannedTaskService
             updatePlanned.EstimatedDuration,
             updatePlanned.Priority, updatePlanned.IconId, updatePlanned.ColorId);
 
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
@@ -56,7 +56,7 @@ public class PlannedTaskService
 
         task.Complete(details.ActualDuration, details.Mood);
 
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
@@ -69,7 +69,7 @@ public class PlannedTaskService
 
         task.UpdateCompletionDetails(details.ActualDuration, details.Mood);
 
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
@@ -78,7 +78,7 @@ public class PlannedTaskService
     {
         PlannedTask task = await GetForUserOrThrowAsync(id, userId, cancellationToken);
         task.Reopen();
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
@@ -87,20 +87,20 @@ public class PlannedTaskService
     {
         PlannedTask task = await GetForUserOrThrowAsync(id, userId, cancellationToken);
         task.Cancel();
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
     }
 
     public async Task DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
         PlannedTask task = await GetForUserOrThrowAsync(id, userId, cancellationToken);
-        await _taskRepository.DeleteAsync(task, cancellationToken);
-        await _taskRepository.SaveChangesAsync(cancellationToken);
+        _plannedTaskRepository.Delete(task);
+        await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<PlannedTask> GetForUserOrThrowAsync(Guid id, Guid userId, CancellationToken cancellationToken)
     {
-        PlannedTask? task = await _taskRepository.GetByIdAsync(id, cancellationToken);
+        PlannedTask? task = await _plannedTaskRepository.GetByIdAsync(id, cancellationToken);
         if (task is null)
             throw new AppException(GeneralErrors.NotFoundFor<PlannedTask>());
         if (task.UserId != userId)

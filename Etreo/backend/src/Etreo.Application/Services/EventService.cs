@@ -51,7 +51,7 @@ public class EventService
     public async Task DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
         Event @event = await GetForUserOrThrowAsync(id, userId, cancellationToken);
-        await _repository.DeleteAsync(@event, cancellationToken);
+        _repository.Delete(@event);
         await _repository.SaveChangesAsync(cancellationToken);
     }
 

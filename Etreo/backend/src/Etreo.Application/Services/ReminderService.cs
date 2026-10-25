@@ -47,7 +47,7 @@ public class ReminderService
     public async Task DeleteAsync(Guid id, Guid userId, CancellationToken cancellationToken = default)
     {
         Reminder reminder = await GetForUserOrThrowAsync(id, userId, cancellationToken);
-        await _repository.DeleteAsync(reminder, cancellationToken);
+        _repository.Delete(reminder);
         await _repository.SaveChangesAsync(cancellationToken);
     }
 
