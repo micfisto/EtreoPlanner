@@ -12,10 +12,11 @@ public class User
     public string Login { get; private set; }
     public string PasswordHash { get; private set; }
     public string Email { get; private set; }
-    public UserRole UserRole { get; private set; } 
+    public UserRole UserRole { get; private set; }
     public DateTime CreatedAt { get; private set; }
     private DateTime? DeactivatedAt { get; set; }
     private UserStatus Status { get; set; }
+    public DateTime UpdatedAt { get; private set; }
 
     private const int RecoveryPeriodDays = 30;
 
@@ -33,15 +34,23 @@ public class User
         Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
         Status = UserStatus.Active;
+        Touch();
     }
 
-    public User(string login, string username, string passwordHash, string email, UserRole userRole) : this(login, username,
+    private void Touch()
+    {
+        UpdatedAt = DateTime.UtcNow;
+    }
+
+    public User(string login, string username, string passwordHash, string email, UserRole userRole) : this(login,
+        username,
         passwordHash, email)
     {
         UserRole = ValidateRole(userRole);
-    } 
-    
-    
+        Touch();
+    }
+
+
     private UserRole ValidateRole(UserRole userRole)
     {
         if (!Enum.IsDefined(typeof(UserRole), userRole))
@@ -53,32 +62,37 @@ public class User
     {
         EnsureIsActive();
         Login = ValidateLogin(newLogin);
+        Touch();
     }
 
     public void ChangePassword(string newPasswordHash)
     {
         EnsureIsActive();
         PasswordHash = ValidateHashedPassword(newPasswordHash);
+        Touch();
     }
 
     public void ChangeEmail(string newEmail)
     {
         EnsureIsActive();
         Email = ValidateEmail(newEmail);
+        Touch();
     }
 
     public void ChangeUsername(string newUsername)
     {
         EnsureIsActive();
         Username = ValidateUsername(newUsername);
+        Touch();
     }
 
     public void ChangeRole(UserRole userRole)
     {
         EnsureIsActive();
         UserRole = ValidateRole(userRole);
+        Touch();
     }
-    
+
     private void Anonymize()
     {
         var shortId = Id.ToString("N")[..8];
@@ -101,6 +115,7 @@ public class User
 
         DeactivatedAt = DateTime.UtcNow;
         Status = UserStatus.Deactivated;
+        Touch();
     }
 
     public void Recover()
@@ -116,6 +131,7 @@ public class User
 
         DeactivatedAt = null;
         Status = UserStatus.Active;
+        Touch();
     }
 
     public void Delete()
@@ -127,6 +143,7 @@ public class User
 
         Status = UserStatus.Deleted;
         DeactivatedAt = null;
+        Touch();
     }
 
     private static string ValidateLogin(string login)
