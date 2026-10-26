@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<ReminderService>();
         services.AddScoped<PlannedTaskService>();
         services.AddScoped<UserService>();
+        services.AddScoped<AuthService>();
 
         return services;
     }

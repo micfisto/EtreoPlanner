@@ -3,6 +3,7 @@ using System.Text.Json;
 using Etreo.Application.Errors;
 using Etreo.Domain.Errors;
 using Etreo.WebApi.Errors;
+using Microsoft.EntityFrameworkCore;
 
 namespace Etreo.WebApi.Middlewares;
 
@@ -48,6 +49,10 @@ public class ExceptionHandlerMiddleware
             case WebApiException webApiException:
                 errorCode = webApiException.Error.Code;
                 statusCode = HttpStatusCode.Unauthorized;
+                break;
+            case DbUpdateConcurrencyException:
+                errorCode = "concurrency_conflict";
+                statusCode = HttpStatusCode.Conflict;
                 break;
         }
 
