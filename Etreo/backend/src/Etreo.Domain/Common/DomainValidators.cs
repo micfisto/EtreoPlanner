@@ -1,4 +1,5 @@
-﻿using Etreo.Domain.Constants;
+﻿using System.Text.RegularExpressions;
+using Etreo.Domain.Constants;
 using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Common;
@@ -59,5 +60,24 @@ internal static class DomainValidators
             throw new DomainException(GeneralErrors.DateEmpty);
 
         return startAt;
+    }
+    
+    public static string ValidateCode(string code, Regex regex)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            throw new DomainException(GeneralErrors.CodeEmpty);
+
+        code = code.Trim();
+
+        if (code.Length < GeneralConstants.MinCodeLength)
+            throw new DomainException(GeneralErrors.CodeTooShort);
+
+        if (code.Length > GeneralConstants.MaxCodeLength)
+            throw new DomainException(GeneralErrors.CodeTooLong);
+        
+        if(!regex.IsMatch(code))
+            throw new DomainException(GeneralErrors.CodeInvalid);
+        
+        return code;
     }
 }

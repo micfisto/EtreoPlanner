@@ -1,4 +1,6 @@
 ﻿using System.Text.RegularExpressions;
+using Etreo.Domain.Common;
+using Etreo.Domain.Constants;
 using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Entities;
@@ -15,37 +17,18 @@ public class CustomColor
     public CustomColor(string code, string value)
     {
         Id = Guid.NewGuid();
-        Code = ValidateCode(code);
+        Code = DomainValidators.ValidateCode(code, CodeRegex);
         Value = ValidateValue(value);
     }
 
     public void ChangeCode(string code)
     {
-        Code = ValidateCode(code);
+        Code = DomainValidators.ValidateCode(code, CodeRegex);
     }
     
     public void ChangeValue(string value)
     {
-        Value = ValidateValue(value);
-    }
-    
-    private static string ValidateCode(string code)
-    {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainException(GeneralErrors.CodeEmpty);
-
-        code = code.Trim();
-
-        if (code.Length < 2)
-            throw new DomainException(GeneralErrors.CodeTooShort);
-
-        if (code.Length > 50)
-            throw new DomainException(GeneralErrors.CodeTooLong);
-        
-        if(!CodeRegex.IsMatch(code))
-            throw new DomainException(GeneralErrors.CodeInvalid);
-        
-        return code;
+        Value = ValidateValue(value);   
     }
 
     private static string ValidateValue(string value)
@@ -55,10 +38,10 @@ public class CustomColor
 
         value = value.Trim();
         
-        if (value.Length < 7)
+        if (value.Length < GeneralConstants.ValueLength)
             throw new DomainException(CustomColorErrors.ValueTooShort);
 
-        if (value.Length > 7)
+        if (value.Length > GeneralConstants.ValueLength)
             throw new DomainException(CustomColorErrors.ValueTooLong);
 
         if (!ValueRegex.IsMatch(value))
