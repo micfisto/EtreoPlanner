@@ -11,6 +11,7 @@ public class AppDbContext:DbContext
     public DbSet<PlannedTask> PlannedTasks => Set<PlannedTask>();
     public DbSet<Reminder> Reminders => Set<Reminder>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
