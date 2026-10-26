@@ -1,5 +1,6 @@
 ﻿using System.Net.Mail;
 using System.Text.RegularExpressions;
+using Etreo.Domain.Constants;
 using Etreo.Domain.Enums;
 using Etreo.Domain.Errors;
 
@@ -18,6 +19,11 @@ public class User
     private UserStatus Status { get; set; }
     public DateTime UpdatedAt { get; private set; }
 
+    public ICollection<PlannedTask> PlannedTasks { get; set; } = new List<PlannedTask>();
+    public ICollection<Event> Events { get; set; } = new List<Event>();
+    public ICollection<Reminder> Reminders { get; set; } = new List<Reminder>();
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+
     private const int RecoveryPeriodDays = 30;
 
     private static readonly Regex LoginRegex = new(@"^[a-z0-9_-]+$", RegexOptions.Compiled);
@@ -34,6 +40,7 @@ public class User
         Id = Guid.NewGuid();
         CreatedAt = DateTime.UtcNow;
         Status = UserStatus.Active;
+        
         Touch();
     }
 
@@ -153,10 +160,10 @@ public class User
 
         login = login.Trim().ToLowerInvariant();
 
-        if (login.Length < 3)
+        if (login.Length < UserConstants.MinLoginOrUsernameLength)
             throw new DomainException(UserErrors.LoginTooShort);
 
-        if (login.Length > 32)
+        if (login.Length > UserConstants.MaxLoginLength)
             throw new DomainException(UserErrors.LoginTooLong);
 
         if (!LoginRegex.IsMatch(login))
@@ -180,7 +187,7 @@ public class User
 
         email = email.Trim().ToLowerInvariant();
 
-        if (email.Length > 254)
+        if (email.Length > UserConstants.MaxEmailLength)
             throw new DomainException(UserErrors.EmailTooLong);
 
         try
@@ -202,10 +209,10 @@ public class User
 
         username = Regex.Replace(username.Trim(), @"\s+", " ");
 
-        if (username.Length < 3)
+        if (username.Length < UserConstants.MinLoginOrUsernameLength)
             throw new DomainException(UserErrors.UsernameTooShort);
 
-        if (username.Length > 50)
+        if (username.Length > UserConstants.MaxUsernameLength)
             throw new DomainException(UserErrors.UsernameTooLong);
 
         if (!UsernameRegex.IsMatch(username))
