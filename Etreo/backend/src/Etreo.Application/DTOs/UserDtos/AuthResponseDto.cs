@@ -1,3 +1,3 @@
 ﻿namespace Etreo.Application.DTOs.UserDtos;
 
-public record AuthResponseDto(string Token, UserResponseDto User);
+public record AuthResponseDto(string AccessToken, string RefreshToken, UserResponseDto User);

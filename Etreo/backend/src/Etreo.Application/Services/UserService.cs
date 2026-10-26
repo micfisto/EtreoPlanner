@@ -131,19 +131,6 @@ public class UserService
         await _userRepository.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<UserResponseDto> ValidateCredentialsAsync(LoginRequestDto loginRequestDto,
-        CancellationToken cancellationToken = default)
-    {
-        User? user = await _userRepository.GetByLoginOrEmailAsync(loginRequestDto.LoginOrEmail, cancellationToken);
-        if (user is null)
-            throw new AppException(UserErrors.InvalidLoginOrEmail);
-
-        if (_passwordHasher.Verify(loginRequestDto.Password, user.PasswordHash) == false)
-            throw new AppException(UserErrors.InvalidPassword);
-
-        return MapToUserResponseDto(user);
-    }
-
     private async Task<User> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         User? user = await _userRepository.GetByIdAsync(id, cancellationToken);
