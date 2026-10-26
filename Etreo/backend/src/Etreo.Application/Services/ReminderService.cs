@@ -23,7 +23,9 @@ public class ReminderService
             userId,
             request.Title,
             request.Description,
-            request.RemindAt
+            request.RemindAt,
+            request.IconId,
+            request.ColorId
         );
 
         await _repository.AddAsync(reminder, cancellationToken);
@@ -38,7 +40,7 @@ public class ReminderService
         Reminder reminder =
             await GetForUserOrThrowAsync(id, userId, cancellationToken);
 
-        reminder.UpdateReminder(update.Title, update.Description, update.RemindAt);
+        reminder.UpdateReminder(update.Title, update.Description, update.RemindAt, update.IconId, update.ColorId);
 
         await _repository.SaveChangesAsync(cancellationToken);
         return MapToReminderResponseDto(reminder);
