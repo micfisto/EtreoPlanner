@@ -11,6 +11,8 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.HasKey(token => token.Id);
 
         builder.Property(token => token.TokenHash).IsRequired();
+        builder.HasIndex(token => token.TokenHash).IsUnique();
+        
         builder.
             HasOne<User>().
             WithMany(user => user.RefreshTokens).

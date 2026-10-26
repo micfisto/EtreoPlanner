@@ -25,7 +25,7 @@ public class AuthService
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<(string AccesToken, string RefreshToken, UserResponseDto UserDto)> LoginAsync(
+    public async Task<(string AccessToken, string RefreshToken, UserResponseDto UserDto)> LoginAsync(
         LoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
@@ -41,7 +41,7 @@ public class AuthService
         return await GenerateAndSaveTokensAsync(userResponse, cancellationToken);
     }
 
-    public async Task<(string AccesToken, string RefreshToken, UserResponseDto UserDto)> GenerateTokensForNewUserAsync(
+    public async Task<(string AccessToken, string RefreshToken, UserResponseDto UserDto)> GenerateTokensForNewUserAsync(
         UserResponseDto userResponse,
         CancellationToken cancellationToken = default)
     {
