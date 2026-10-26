@@ -1,6 +1,5 @@
 ﻿using Etreo.Application.DTOs.UserDtos;
 using Etreo.Application.Services;
-using Etreo.Infrastructure.Authentification;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -11,12 +10,12 @@ namespace Etreo.WebApi.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly UserService _userService;
-    private readonly JwtTokenGenerator _jwtTokenGenerator;
+    private readonly AuthService _authService;
 
-    public AuthController(UserService userService, JwtTokenGenerator jwtTokenGenerator)
+    public AuthController(UserService userService, AuthService authService)
     {
         _userService = userService;
-        _jwtTokenGenerator = jwtTokenGenerator;
+        _authService = authService;
     }
 
     [HttpPost("register")]
@@ -25,9 +24,10 @@ public class AuthController : ControllerBase
         [FromBody] CreateUserDto create,
         CancellationToken cancellationToken)
     {
-        var user = await _userService.CreateAsync(create, cancellationToken);
-        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username, user.UserRole.ToString());
-        return StatusCode(StatusCodes.Status201Created, new AuthResponseDto(token, user));
+        var userDto = await _userService.CreateAsync(create, cancellationToken);
+        var (accessToken, refreshToken, _) =
+            await _authService.GenerateTokensForNewUserAsync(userDto, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, new AuthResponseDto(accessToken, refreshToken, userDto));
     }
 
     [HttpPost("auth")]
@@ -35,8 +35,22 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<AuthResponseDto>> Authenticate([FromBody] LoginRequestDto request,
         CancellationToken cancellationToken)
     {
-        var user = await _userService.ValidateCredentialsAsync(request, cancellationToken);
-        var token = _jwtTokenGenerator.GenerateToken(user.Id, user.Email, user.Username, user.UserRole.ToString());
-        return Ok(new AuthResponseDto(token, user));
+        var (accessToken, refreshToken, userDto) = await _authService.LoginAsync(request, cancellationToken);
+        return Ok(new AuthResponseDto(accessToken, refreshToken, userDto));
+    }
+
+    [HttpPost("refresh")]
+    public async Task<ActionResult> Refresh([FromBody] RefreshTokenRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var (accessToken, refreshToken) = await _authService.RefreshTokenAsync(request.RefreshToken, cancellationToken);
+        return Ok(new { AccessToken = accessToken, RefreshToken = refreshToken });
+    }
+    
+    [HttpPost("logout")]
+    public async Task<ActionResult> Logout([FromBody] RefreshTokenRequestDto request, CancellationToken cancellationToken)
+    {
+        await _authService.RevokeTokenAsync(request.RefreshToken, cancellationToken);
+        return NoContent();
     }
 }
