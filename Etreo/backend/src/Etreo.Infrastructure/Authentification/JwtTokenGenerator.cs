@@ -1,12 +1,13 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Etreo.Application.Common.Interfaces;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Etreo.Infrastructure.Authentification;
 
-public class JwtTokenGenerator
+public class JwtTokenGenerator:IJwtTokenGenerator
 {
     private readonly JwtSettings _jwtSettings;
 
@@ -15,7 +16,7 @@ public class JwtTokenGenerator
         _jwtSettings = jwtSettings.Value;
     }
     
-    public string GenerateToken(Guid userId, string email, string username, string userRole)
+    public string GenerateAccessToken(Guid userId, string email, string username, string userRole)
     {
         var claims = new[]
         {
