@@ -26,6 +26,8 @@ public static class DependencyInjection
 
         services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
         services.AddScoped<JwtTokenGenerator>();
+        services.AddScoped<RefreshTokenGenerator>();
+        services.AddScoped<IPasswordHasher, PasswordHasher>();
 
         services.AddScoped<ICustomColorRepository, CustomColorRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
@@ -33,8 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IReminderRepository, ReminderRepository>();
         services.AddScoped<IPlannedTaskRepository, PlannedTaskRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
-
-        services.AddScoped<IPasswordHasher, PasswordHasher>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
         return services;
     }

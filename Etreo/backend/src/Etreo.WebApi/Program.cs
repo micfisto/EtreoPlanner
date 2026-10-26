@@ -1,6 +1,7 @@
 using DotNetEnv;
 using Etreo.Application.Common.DependencyInjection;
 using Etreo.Infrastructure.Common;
+using Etreo.WebApi.Extensions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -15,6 +16,8 @@ builder.Services.AddSwaggerGen();
 
 builder.Services.InfrastructureService(builder.Configuration);
 builder.Services.AddApplicationService();
+
+builder.Services.AddJwtAuthentication(builder.Configuration);
 
 builder.Services.AddRateLimiter(options =>
 {
