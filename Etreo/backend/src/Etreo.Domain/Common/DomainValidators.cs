@@ -1,4 +1,5 @@
-﻿using Etreo.Domain.Errors;
+﻿using Etreo.Domain.Constants;
+using Etreo.Domain.Errors;
 
 namespace Etreo.Domain.Common;
 
@@ -19,7 +20,7 @@ internal static class DomainValidators
 
         title = title.Trim();
 
-        if (title.Length > 200)
+        if (title.Length > GeneralConstants.MaxTitleLength)
             throw new DomainException(GeneralErrors.MaxLengthExceeded);
 
         return title;
@@ -35,7 +36,7 @@ internal static class DomainValidators
         if (description.Length == 0)
             return null;
 
-        if (description.Length > 800)
+        if (description.Length > GeneralConstants.MaxDescriptionLength)
             throw new DomainException(GeneralErrors.MaxLengthExceeded);
 
         return description;

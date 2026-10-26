@@ -26,9 +26,9 @@ public static class UserErrors
     public static readonly Error EmailAlreadyExists = new("user.email_exists");
     public static readonly Error InvalidPassword = new("user.invalid_password");
 
-    public static readonly Error LoginNotFound = new("user.login_not_found");
-    public static readonly Error EmailNotFound = new("user.email_not_found");
     public static readonly Error InvalidLoginOrEmail = new("user.invalid_login_or_email");
+    public static readonly Error InvalidRefreshToken = new("user.invalid_refresh_token");
+    public static readonly Error UserNotFound = new("user.not_found");
 
     public static readonly Error InvalidRole = new("user.invalid_role");
     public static readonly Error CannotChangeOwnRole = new("user.cannot_change_own_role");
