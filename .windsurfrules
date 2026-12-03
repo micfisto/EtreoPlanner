@@ -1,7 +1,0 @@
-# Git Commit Rules
-When generating git commits:
-1. Use Conventional Commits format: <type>(<scope>): <short description>
-2. Keep the header line under 50 characters, written in lowercase imperative mood (e.g. "feat(task): add color relation", NOT "Added colors to tasks").
-3. NEVER write generic or overly dramatic commit messages.
-4. Keep the body short (1-3 bullet points max) or omit it completely if the change is small.
-5. TYPES allowed: feat, fix, refactor, docs, style, test, chore.
