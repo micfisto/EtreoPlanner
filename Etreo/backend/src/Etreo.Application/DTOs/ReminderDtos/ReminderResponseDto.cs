@@ -5,5 +5,7 @@ public record ReminderResponseDto(
     Guid UserId,
     string Title,
     string? Description,
-    DateTime RemindAt
+    DateTime RemindAt,
+    string? IconCode,
+    string? ColorCode
 );

@@ -13,6 +13,6 @@ public record PlannedTaskResponseDto(
     Priority Priority,
     TimeSpan? ActualDuration,
     Mood? Mood,
-    Guid? IconId,
-    Guid? ColorId
+    string? IconCode,
+    string? ColorCode
 );

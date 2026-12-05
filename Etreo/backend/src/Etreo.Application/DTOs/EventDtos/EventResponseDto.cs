@@ -5,8 +5,9 @@ public record EventResponseDto(
     Guid UserId,
     string Title,
     DateTime StartAt,
+    DateTime? EndAt,
     TimeSpan? Duration,
     string? Location,
     string? Description,
-    Guid? IconId,
-    Guid? ColorId);
+    string? IconCode,
+    string? ColorCode);

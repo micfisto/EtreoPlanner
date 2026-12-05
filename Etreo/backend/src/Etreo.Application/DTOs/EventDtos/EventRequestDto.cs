@@ -3,8 +3,8 @@
 public record EventRequestDto(
     string Title,
     DateTime StartAt,
-    TimeSpan? Duration,
+    DateTime? EndAt,
     string? Location,
     string? Description,
-    Guid? IconId,
-    Guid? ColorId);
+    string? IconCode,
+    string? ColorCode);

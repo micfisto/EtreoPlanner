@@ -4,6 +4,6 @@ public record ReminderRequestDto(
     string Title,
     string? Description,
     DateTime RemindAt,
-    Guid? IconId,
-    Guid? ColorId
+    string? IconCode,
+    string? ColorCode
 );

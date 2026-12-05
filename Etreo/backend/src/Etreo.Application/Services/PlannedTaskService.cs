@@ -25,8 +25,8 @@ public class PlannedTaskService
             request.Deadline,
             request.EstimatedDuration,
             request.Priority,
-            request.IconId,
-            request.ColorId
+            request.IconCode,
+            request.ColorCode
         );
 
         await _plannedTaskRepository.AddAsync(task, cancellationToken);
@@ -42,7 +42,7 @@ public class PlannedTaskService
 
         task.UpdateTask(updatePlanned.Title, updatePlanned.Description, updatePlanned.Deadline,
             updatePlanned.EstimatedDuration,
-            updatePlanned.Priority, updatePlanned.IconId, updatePlanned.ColorId);
+            updatePlanned.Priority, updatePlanned.IconCode, updatePlanned.ColorCode);
 
         await _plannedTaskRepository.SaveChangesAsync(cancellationToken);
         return MapToResponseDto(task);
@@ -122,8 +122,8 @@ public class PlannedTaskService
             task.Priority,
             task.ActualDuration,
             task.Mood,
-            task.IconId,
-            task.ColorId
+            task.IconCode,
+            task.ColorCode
         );
     }
 }

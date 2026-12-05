@@ -20,11 +20,5 @@ public class EventConfiguration:IEntityTypeConfiguration<Event>
             .WithMany(user => user.Events)
             .HasForeignKey(@event => @event.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne<CustomColor>().WithMany().HasForeignKey(@event => @event.ColorId)
-            .OnDelete(DeleteBehavior.SetNull);
-        
-        builder.HasOne<Icon>().WithMany().HasForeignKey(@event => @event.IconId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

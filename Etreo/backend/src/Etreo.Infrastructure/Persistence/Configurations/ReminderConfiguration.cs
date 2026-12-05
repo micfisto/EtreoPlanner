@@ -20,11 +20,5 @@ public class ReminderConfiguration : IEntityTypeConfiguration<Reminder>
             .WithMany(user => user.Reminders)
             .HasForeignKey(reminder => reminder.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne<CustomColor>().WithMany().HasForeignKey(reminder => reminder.ColorId)
-            .OnDelete(DeleteBehavior.SetNull);
-        
-        builder.HasOne<Icon>().WithMany().HasForeignKey(reminder => reminder.IconId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

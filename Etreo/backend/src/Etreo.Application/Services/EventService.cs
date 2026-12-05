@@ -22,11 +22,11 @@ public class EventService
             userId,
             request.Title,
             request.StartAt,
-            request.Duration,
+            request.EndAt,
             request.Location,
             request.Description,
-            request.IconId,
-            request.ColorId);
+            request.IconCode,
+            request.ColorCode);
 
         await _repository.AddAsync(@event, cancellationToken);
         await _repository.SaveChangesAsync(cancellationToken);
@@ -40,9 +40,9 @@ public class EventService
         Event @event =
             await GetForUserOrThrowAsync(id, userId, cancellationToken);
 
-        @event.UpdateEvent(update.Title, update.StartAt, update.Duration,
+        @event.UpdateEvent(update.Title, update.StartAt, update.EndAt,
             update.Location, update.Description,
-            update.IconId, update.ColorId);
+            update.IconCode, update.ColorCode);
 
         await _repository.SaveChangesAsync(cancellationToken);
         return MapToEventResponseDto(@event);
@@ -73,10 +73,11 @@ public class EventService
             @event.UserId,
             @event.Title,
             @event.StartAt,
+            @event.EndAt,
             @event.Duration,
             @event.Location,
             @event.Description,
-            @event.IconId,
-            @event.ColorId);
+            @event.IconCode,
+            @event.ColorCode);
     }
 }

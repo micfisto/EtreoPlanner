@@ -22,11 +22,5 @@ public class PlannedTaskConfiguration : IEntityTypeConfiguration<PlannedTask>
             .WithMany(user => user.PlannedTasks)
             .HasForeignKey(task => task.UserId)
             .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne<CustomColor>().WithMany().HasForeignKey(task => task.ColorId)
-            .OnDelete(DeleteBehavior.SetNull);
-
-        builder.HasOne<Icon>().WithMany().HasForeignKey(task => task.IconId)
-            .OnDelete(DeleteBehavior.SetNull);
     }
 }

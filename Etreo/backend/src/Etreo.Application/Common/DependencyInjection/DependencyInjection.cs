@@ -7,9 +7,7 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplicationService(this IServiceCollection services)
     {
-        services.AddScoped<CustomColorService>();
         services.AddScoped<EventService>();
-        services.AddScoped<IconService>();
         services.AddScoped<ReminderService>();
         services.AddScoped<PlannedTaskService>();
         services.AddScoped<UserService>();

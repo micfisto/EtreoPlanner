@@ -29,9 +29,7 @@ public static class DependencyInjection
         services.AddScoped<RefreshTokenGenerator>();
         services.AddScoped<IPasswordHasher, PasswordHasher>();
 
-        services.AddScoped<ICustomColorRepository, CustomColorRepository>();
         services.AddScoped<IEventRepository, EventRepository>();
-        services.AddScoped<IIconRepository, IconRepository>();
         services.AddScoped<IReminderRepository, ReminderRepository>();
         services.AddScoped<IPlannedTaskRepository, PlannedTaskRepository>();
         services.AddScoped<IUserRepository, UserRepository>();

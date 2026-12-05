@@ -87,7 +87,7 @@ public class UserService
     {
         User user = await GetByIdAsync(id, cancellationToken);
 
-        if (_passwordHasher.Verify(change.OldPassword, user.PasswordHash) == false)
+        if (!_passwordHasher.Verify(change.OldPassword, user.PasswordHash))
             throw new AppException(UserErrors.InvalidPassword);
 
         string newPasswordHash = _passwordHasher.Hash(change.NewPassword);

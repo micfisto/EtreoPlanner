@@ -5,9 +5,7 @@ namespace Etreo.Infrastructure.Persistence.Context;
 
 public class AppDbContext:DbContext
 {
-    public DbSet<CustomColor> CustomColors => Set<CustomColor>();
     public DbSet<Event> Events => Set<Event>();
-    public DbSet<Icon> Icons => Set<Icon>();
     public DbSet<PlannedTask> PlannedTasks => Set<PlannedTask>();
     public DbSet<Reminder> Reminders => Set<Reminder>();
     public DbSet<User> Users => Set<User>();

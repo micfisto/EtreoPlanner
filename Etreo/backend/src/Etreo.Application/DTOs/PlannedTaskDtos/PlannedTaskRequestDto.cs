@@ -8,5 +8,5 @@ public record PlannedTaskRequestDto(
     DateTime? Deadline,
     TimeSpan? EstimatedDuration,
     Priority? Priority,
-    Guid? IconId,
-    Guid? ColorId);
+    string? IconCode,
+    string? ColorCode);
