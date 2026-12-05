@@ -1,4 +1,5 @@
 ﻿using Etreo.Domain.Common;
+using Etreo.Domain.Constants;
 using Etreo.Domain.Enums;
 
 namespace Etreo.Domain.Entities;
@@ -18,11 +19,11 @@ public class PlannedTask
     public DateTime? CompletedAt { get; private set; }
     public TimeSpan? ActualDuration { get; private set; }
     public Mood? Mood { get; private set; }
-    public Guid? IconId { get; private set; }
-    public Guid? ColorId { get; private set; }
+    public string? IconCode { get; private set; }
+    public string? ColorCode { get; private set; }
 
     public PlannedTask(Guid userId, string title, string? description, DateTime? deadline, TimeSpan? estimatedDuration,
-        Priority? priority, Guid? iconId, Guid? colorId)
+        Priority? priority, string? iconCode, string? colorCode)
     {
         UserId = DomainValidators.ValidateUserId(userId);
         Title = DomainValidators.ValidateTitle(title);
@@ -34,8 +35,8 @@ public class PlannedTask
         Deadline = deadline;
         Priority = priority ?? Priority.Medium;
         CreatedAt = DateTime.UtcNow;
-        IconId = iconId;
-        ColorId = colorId;
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
 
         Touch();
     }
@@ -50,7 +51,7 @@ public class PlannedTask
         if (Status == PlannedTaskStatus.Completed)
             return;
         Status = PlannedTaskStatus.Completed;
-        ActualDuration = actualDuration;
+        ActualDuration = DomainValidators.ValidateDuration(actualDuration);
         Mood = mood;
         CompletedAt = DateTime.UtcNow;
         Touch();
@@ -77,18 +78,18 @@ public class PlannedTask
 
     public void UpdateCompletionDetails(TimeSpan? actualDuration, Mood? mood)
     {
-        if(Status != PlannedTaskStatus.Completed)
+        if (Status != PlannedTaskStatus.Completed)
             return;
 
         ActualDuration = DomainValidators.ValidateDuration(actualDuration);
         Mood = mood;
-        
+
         Touch();
     }
-    
+
     public void UpdateTask(string title, string? description, DateTime? deadline,
         TimeSpan? estimatedDuration,
-        Priority? priority, Guid? iconId, Guid? colorId)
+        Priority? priority, string? iconCode, string? colorCode)
     {
         Title = DomainValidators.ValidateTitle(title);
         Description = DomainValidators.ValidateDescription(description);
@@ -96,8 +97,8 @@ public class PlannedTask
 
         Deadline = deadline;
         Priority = priority ?? Priority.Medium;
-        IconId = iconId;
-        ColorId = colorId;
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
 
         Touch();
     }

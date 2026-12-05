@@ -62,22 +62,21 @@ internal static class DomainValidators
         return startAt;
     }
     
-    public static string ValidateCode(string code, Regex regex)
+    public static string? ValidateCode(string? code, Regex regex)
     {
-        if (string.IsNullOrWhiteSpace(code))
-            throw new DomainException(GeneralErrors.CodeEmpty);
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            code = code.Trim().ToLowerInvariant();
 
-        code = code.Trim();
+            if (code.Length < GeneralConstants.MinCodeLength)
+                throw new DomainException(GeneralErrors.CodeTooShort);
 
-        if (code.Length < GeneralConstants.MinCodeLength)
-            throw new DomainException(GeneralErrors.CodeTooShort);
+            if (code.Length > GeneralConstants.MaxCodeLength)
+                throw new DomainException(GeneralErrors.CodeTooLong);
 
-        if (code.Length > GeneralConstants.MaxCodeLength)
-            throw new DomainException(GeneralErrors.CodeTooLong);
-        
-        if(!regex.IsMatch(code))
-            throw new DomainException(GeneralErrors.CodeInvalid);
-        
+            if (!regex.IsMatch(code))
+                throw new DomainException(GeneralErrors.CodeInvalid);
+        }
         return code;
     }
 }

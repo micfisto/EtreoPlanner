@@ -1,4 +1,5 @@
 ﻿using Etreo.Domain.Common;
+using Etreo.Domain.Constants;
 
 namespace Etreo.Domain.Entities;
 
@@ -9,20 +10,20 @@ public class Reminder
     public string Title { get; private set; }
     public string? Description { get; private set; }
     public DateTime RemindAt { get; private set; }
-    public Guid? IconId { get; private set; }
-    public Guid? ColorId { get; private set; }
+    public string? IconCode { get; private set; }
+    public string? ColorCode { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
-    public Reminder(Guid userId, string title, string? description, DateTime remindAt,   Guid? iconId,
-        Guid? colorId)
+    public Reminder(Guid userId, string title, string? description, DateTime remindAt, string? iconCode,
+        string? colorCode)
     {
         UserId = DomainValidators.ValidateUserId(userId);
         Title = DomainValidators.ValidateTitle(title);
         Description = DomainValidators.ValidateDescription(description);
         RemindAt = DomainValidators.ValidateNotDefault(remindAt);
-        
-        IconId = iconId;
-        ColorId = colorId;
+
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
 
         Id = Guid.NewGuid();
         Touch();
@@ -33,15 +34,16 @@ public class Reminder
         UpdatedAt = DateTime.UtcNow;
     }
 
-    public void UpdateReminder(string title, string? description, DateTime remindAt,  Guid? iconId, Guid? colorId)
+    public void UpdateReminder(string title, string? description, DateTime remindAt, string? iconCode,
+        string? colorCode)
     {
         Title = DomainValidators.ValidateTitle(title);
         Description = DomainValidators.ValidateDescription(description);
         RemindAt = DomainValidators.ValidateNotDefault(remindAt);
 
-        IconId = iconId;
-        ColorId = colorId;
-        
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+
         Touch();
     }
 }

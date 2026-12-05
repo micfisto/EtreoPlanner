@@ -1,4 +1,6 @@
-﻿namespace Etreo.Domain.Constants;
+﻿using System.Text.RegularExpressions;
+
+namespace Etreo.Domain.Constants;
 
 public static class GeneralConstants
 {
@@ -11,4 +13,6 @@ public static class GeneralConstants
     public const int ValueLength = 7;
     
     public const int MaxFilePathLength = 254;
+
+    public static readonly Regex CodeRegex = new(@"^[a-z0-9-_]+$", RegexOptions.Compiled);
 }
