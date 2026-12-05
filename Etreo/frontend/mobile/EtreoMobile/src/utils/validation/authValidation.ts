@@ -1,5 +1,5 @@
-import {Lang} from '../locales/i18n';
-import {validationErrors} from '../locales/validateErrors';
+import {Lang} from '../../i18n/i18n';
+import {validationErrors} from '../../i18n/ValidateErrors.i18n';
 
 export type AuthFormMode = 'login' | 'register';
 

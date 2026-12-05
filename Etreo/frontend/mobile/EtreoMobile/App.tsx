@@ -1,16 +1,18 @@
 import React, {useState, useEffect} from 'react';
 import {AuthScreen} from './src/screens/AuthScreen';
-import {HomeScreen} from "./src/screens/HomeScreen";
+import {HomeScreen} from "./src/screens/HomeScreen/HomeScreen";
 import {
     clearAuthTokens,
     getAccessToken,
     getRefreshToken,
     saveAuthToken
 } from "./src/storage/authStorage";
-import {useAppFonts} from "./styles/fonts";
+import {useAppFonts} from "./src/styles/fonts";
+import {Lang, DEFAULT_LANG} from "./src/i18n/i18n";
 
 export default function App() {
     const [fontsLoaded] = useAppFonts();
+    const [lang, setLang] = useState<Lang>(DEFAULT_LANG);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -32,19 +34,18 @@ export default function App() {
     }
 
     const handleAuthSuccess = async (token = 'mock-dev-token') => {
-      await clearAuthTokens();
-      setIsAuthenticated(false);
+        setIsAuthenticated(true);
     };
 
 
     if (!isAuthenticated) {
         return (
             <AuthScreen
-                lang="ru"
+                lang={lang}
                 onAuthSuccess={() => handleAuthSuccess('mock-dev-token')}
             />
         );
     }
 
-    return <HomeScreen lang="ru"/>;
+    return <HomeScreen lang={lang}/>;
 }

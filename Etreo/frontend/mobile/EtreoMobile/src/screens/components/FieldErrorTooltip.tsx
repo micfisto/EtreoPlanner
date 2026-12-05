@@ -4,7 +4,7 @@ import {
     View,
 } from 'react-native';
 import React from "react";
-import {colors, typography} from "../../../styles/theme";
+import {colors, typography} from "../../styles/global";
 
 export const FieldErrorTooltip: React.FC<{ message?: string }> = ({message}) => {
     if (!message) return null;
