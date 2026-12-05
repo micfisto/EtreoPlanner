@@ -2,21 +2,20 @@ import React, {useEffect, useRef, useState} from 'react';
 import {
     Animated, Keyboard,
     KeyboardAvoidingView,
-    Platform,
-    Pressable,
-    StyleSheet,
-    Text,
-    TextInput,
-    View,
+    Platform, Pressable,
+    Text, TextInput,
+    View
 } from 'react-native';
-import {colors, typography} from "../../styles/theme";
-import {Lang, authContent} from '../locales/i18n';
+import {colors} from "../styles/global";
+import {authScreenStyle} from "../styles/screens/AuthScreen.styles";
+import {Lang} from '../i18n/i18n';
+import {authScreenI18n} from "../i18n/AuthScreen.i18n";
 import {FieldErrorTooltip} from "./components/FieldErrorTooltip";
 import {
     AuthFormValues,
     AuthFormMode,
     validateAuthForm
-} from "../validation/authValidation";
+} from "../utils/validation/authValidation";
 import VisibilityOnIcon from "../../assets/icons/visibility_on.svg";
 import VisibilityOffIcon from "../../assets/icons/visibility_off.svg";
 
@@ -27,9 +26,9 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
                                                           lang = 'ru',
-                                                          onAuthSuccess,
+                                                          onAuthSuccess
                                                       }) => {
-    const content = authContent;
+    const content = authScreenI18n;
 
     const [mode, setMode] = useState<AuthFormMode>('register');
 
@@ -135,6 +134,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         };
     }, [cardTranslateY]);
 
+    const styles = authScreenStyle;
+
     return (
         <KeyboardAvoidingView
             style={styles.container}
@@ -142,7 +143,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         >
             <Animated.View style={[
                 styles.card,
-                { transform: [{ translateY: cardTranslateY }] },
+                {transform: [{translateY: cardTranslateY}]},
             ]}>
                 <Text style={styles.title}>
                     {mode === 'login' ? content.loginTitle[lang] : content.registerTitle[lang]}
@@ -194,9 +195,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showLoginPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.loginPassword}/>
@@ -306,9 +307,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showRegisterPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.password}/>
@@ -317,7 +318,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             <View style={[styles.inputWrapper,
                                 errors.confirmPassword ? {zIndex: 20, elevation: 20} : null]}>
                                 <TextInput
-                                    key="confirm-passowrd"
+                                    key="confirm-password"
                                     style={[
                                         styles.input,
                                         errors.confirmPassword ? styles.inputError : null,
@@ -337,9 +338,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showConfirmPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain} />
+                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.confirmPassword}/>
@@ -367,92 +368,3 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         </KeyboardAvoidingView>
     );
 };
-
-const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        display: "flex",
-        backgroundColor: colors.darkGreyMain,
-        justifyContent: 'center',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-    },
-    card: {
-        backgroundColor: colors.cream,
-        borderRadius: 20,
-        paddingHorizontal: 30,
-        paddingVertical: 30,
-        alignItems: 'center',
-        justifyContent: 'center',
-        maxWidth: 316,
-        width: '100%',
-        gap: 15,
-    },
-    title: {
-        fontFamily: typography.playfairDisplayBold,
-        fontSize: 28,
-        color: colors.darkGreyMain,
-    },
-    inputContainer: {
-        maxWidth: 260,
-        width: '100%',
-        gap: 10
-    },
-    inputWrapper: {
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative'
-    },
-    input: {
-        borderRadius: 999,
-        borderColor: colors.beige,
-        borderWidth: 1,
-        display: 'flex',
-        justifyContent: 'flex-start',
-        color: colors.darkGreyMain,
-        fontFamily: typography.geologicaExtraLight,
-        fontSize: 14,
-        width: '100%',
-        paddingHorizontal: 16,
-    },
-    inputError: {
-        borderColor: colors.red,
-        borderWidth: 2,
-    },
-
-    inputWithIcon: {
-        paddingRight: 42,
-    },
-
-    eyeButton: {
-        position: 'absolute',
-        right: 14,
-        top: 0,
-        bottom: 0,
-        justifyContent: 'center',
-        alignItems: 'center',
-    },
-
-    primaryButton: {
-        height: 44,
-        backgroundColor: colors.orange,
-        maxWidth: 260,
-        width: '100%',
-        borderRadius: 999,
-        alignItems: 'center',
-        justifyContent: 'center'
-    },
-    primaryButtonDisabled: {
-        backgroundColor: colors.beige,
-    },
-    primaryButtonText: {
-        color: colors.cream,
-        fontFamily: typography.geologicaRegular,
-        fontSize: 14,
-    },
-    switchHint: {
-        color: colors.darkGreyMain,
-        fontFamily: typography.geologicaRegular,
-        fontSize: 14,
-    },
-});
