@@ -13,7 +13,7 @@
       "edgeToEdgeEnabled": true,
       "navigationBar": {
         "backgroundColor": "#00000000",
-        "barStyle": "light-content"
+        "barStyle": "dark-content"
       },
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
