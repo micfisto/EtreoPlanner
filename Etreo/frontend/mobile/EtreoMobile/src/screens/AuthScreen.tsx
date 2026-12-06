@@ -30,7 +30,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                                       }) => {
     const content = authScreenI18n;
 
-    const [mode, setMode] = useState<AuthFormMode>('register');
+    const [mode, setMode] = useState<AuthFormMode>('login');
 
     const [loginOrEmail, setLoginOrEmail] = useState('');
     const [loginPassword, setLoginPassword] = useState('');
@@ -195,9 +195,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showLoginPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOnIcon width={20} height={20}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOffIcon width={20} height={20}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.loginPassword}/>
