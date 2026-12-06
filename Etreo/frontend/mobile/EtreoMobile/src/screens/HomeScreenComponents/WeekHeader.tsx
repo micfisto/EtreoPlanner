@@ -13,6 +13,7 @@ import { Lang } from "../../i18n/i18n";
 import { weekHeaderStyles } from "../../styles/screens/HomeScreen/WeekHeader.styles";
 import CalendarIcon from "../../../assets/icons/calendar.svg";
 import {DayPill} from "./DayPill";
+import {colors} from "../../styles/global";
 
 interface WeekHeaderProps {
     selectedDate: Date;
@@ -178,7 +179,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
                     hitSlop={10}
                 >
                     <Text style={styles.monthText}>{monthLabel}</Text>
-                    <CalendarIcon height={16} width={16} />
+                    <CalendarIcon height={16} width={16} color={colors.beige}/>
                 </Pressable>
                 <Text style={styles.weekText}>
                     {content.weekLabel[lang]} {weekNumber}
