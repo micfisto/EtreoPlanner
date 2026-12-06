@@ -47,7 +47,15 @@ export function formatTimeHHMM(isoDate: IsoDateString, lang: Lang): string {
     return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
-export function buildDayAgenda(items: AgendaItem[], selectedDate: Date) {
+export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
+   if (!Array.isArray(items)){
+       return {
+           isEmpty: true,
+           sliderItems:[],
+           tasks:[]
+       };
+   }
+
     const dayItems = items.filter((item) => {
         switch (item.kind) {
             case 'Event':
@@ -88,4 +96,17 @@ export function buildDayAgenda(items: AgendaItem[], selectedDate: Date) {
         sliderItems,
         tasks: tasks.map((task) => task.data),
     };
+}
+
+export function getIsoWeekNumber(date: Date): number {
+    const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+
+    const dayNum = utcDate.getUTCDay() || 7;
+
+    utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayNum);
+
+    const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
+    const diffDays = Math.floor((utcDate.getTime() - yearStart.getTime()) / 86_400_000) + 1;
+
+    return Math.ceil(diffDays / 7);
 }

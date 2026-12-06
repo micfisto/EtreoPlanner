@@ -3,59 +3,69 @@ import {colors, typography} from "../../global";
 
 export const weekHeaderStyles = StyleSheet.create({
     container: {
-        paddingHorizontal: 20,
-        paddingTop: 12,
-        paddingBottom: 16,
+        paddingTop: 10,
+        width: "100%",
+        maxWidth: 320,
+        gap: 20,
+        display: "flex",
+        flexDirection: "column",
     },
-    topRow: {
+    calendarContainer: {
+        justifyContent: "space-between",
+        alignItems: "center",
+        display: "flex",
+        flexDirection: "row",
+    },
+    calendarBtn: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        marginBottom: 16,
+        gap: 5,
     },
-    calendarBtn: {},
     monthText: {
-        color: '#F5E6D8',
+        color: colors.cream,
         fontSize: 16,
-        fontWeight: '500',
+        fontFamily: typography.geologicaExtraLight
     },
-    calendarButton: {
-        padding: 2,
-    },
-    calendarIconPlaceholder: {
-        width: 14,
-        height: 14,
-        borderRadius: 3,
-        backgroundColor: '#F5E6D8',
+    weekText: {
+        color: colors.beige,
+        fontSize: 16,
+        fontFamily: typography.geologicaExtraLight
     },
     weekRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
+        gap: 5
     },
     dayPill: {
-        width: 44,
-        height: 62,
-        borderRadius: 22,
+        flex: 1,
+        height: 54,
+        flexDirection: 'column',
+        borderRadius: 999,
         borderWidth: 1,
-        borderColor: '#6E5D57',
+        borderColor: colors.cream,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 4,
+        gap: 12,
+        paddingVertical: 8,
+        paddingHorizontal: 2,
     },
     dayPillSelected: {
-        backgroundColor: '#F5E6D8',
-        borderColor: '#F5E6D8',
+        backgroundColor: colors.cream,
+        borderColor: colors.cream,
     },
     weekdayText: {
-        color: '#C7B6AC',
-        fontSize: 11,
+        color: colors.cream,
+        fontFamily: typography.geologicaExtraLight,
+        fontSize: 12,
+        lineHeight: 14,
     },
     dayNumberText: {
-        color: '#F5E6D8',
-        fontSize: 15,
-        fontWeight: '600',
+        color: colors.cream,
+        fontSize: 14,
+        fontFamily: typography.geologicaSemibold,
+        lineHeight: 16,
     },
     textSelected: {
-        color: '#231917',
+        color: colors.darkGreyMain,
     }
 });

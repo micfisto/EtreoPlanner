@@ -1,11 +1,11 @@
 export const homeScreen = {
     yesterdayTitle: {
-        ru: 'Как прошёл\nвчерашний день?',
-        en: 'How did\nyesterday go?',
+        ru: 'Как прошёл\nвчерашний день',
+        en: 'How did\nyesterday go',
     },
     pastDayTitle: {
-        ru: 'Как прошёл\nэтот день?',
-        en: 'How did\nthat day go?',
+        ru: 'Как прошёл\nэтот день',
+        en: 'How did\nthat day go',
     },
     emptyDayPlansTitle: {
         ru: 'Свободный день\n—\nредкая роскошь',
@@ -82,4 +82,20 @@ export const homeScreen = {
         hourShort: { ru: 'ч', en: 'h' },
         minuteShort: { ru: 'мин', en: 'min' },
     },
+    weekLabel: {
+        ru: 'Неделя',
+        en: 'Week',
+    },
+    emptyDayPrimaryButton: {
+        ru: "Знаю, что добавить",
+        en: "I know what to add"
+    },
+    emptyDayOrText: {
+        ru: "или",
+        en: "or"
+    },
+    emptyDayAssistantButton: {
+        ru: "Помощь ассистента",
+        en: "Assistant help"
+    }
 } as const;

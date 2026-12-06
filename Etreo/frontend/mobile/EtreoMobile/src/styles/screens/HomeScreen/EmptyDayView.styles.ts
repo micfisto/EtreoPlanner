@@ -1,41 +1,50 @@
-import { StyleSheet } from 'react-native';
+import {StyleSheet} from 'react-native';
+import {colors, typography} from "../../global";
 
 export const EmptyDayViewStyles = StyleSheet.create({
     container: {
         flex: 1,
+        paddingTop: 110,
+        justifyContent: 'flex-start',
         alignItems: 'center',
-        justifyContent: 'center',
-        paddingHorizontal: 32,
+        gap: 30
     },
     title: {
-        color: '#F5E6D8',
+        color: colors.cream,
         fontSize: 28,
-        lineHeight: 36,
+        lineHeight: 34,
         textAlign: 'center',
-        marginBottom: 32,
+        fontFamily: typography.playfairDisplaySemiBold,
+        includeFontPadding: false
+    },
+    buttonsContainer: {
+        flexDirection: "column",
+        gap: 10,
+        alignItems: 'center',
+        justifyContent: 'center',
     },
     primaryButton: {
-        width: '100%',
-        backgroundColor: '#F37021',
-        paddingVertical: 15,
-        borderRadius: 28,
+        width: 188,
+        backgroundColor: colors.orange,
+        padding: 15,
+        borderRadius: 999,
         alignItems: 'center',
     },
     secondaryButton: {
-        width: '100%',
-        backgroundColor: '#5B7DB1',
-        paddingVertical: 15,
-        borderRadius: 28,
+        width: 188,
+        backgroundColor: colors.blue,
+        padding: 15,
+        borderRadius: 999,
         alignItems: 'center',
     },
     buttonText: {
-        color: '#FFFFFF',
-        fontSize: 15,
-        fontWeight: '600',
+        color: colors.cream,
+        fontSize: 14,
+        fontFamily: typography.geologicaRegular
     },
     orText: {
-        color: '#C7B6AC',
-        fontSize: 13,
-        marginVertical: 12,
+        color: colors.cream,
+        fontSize: 14,
+        fontFamily: typography.geologicaRegular
     },
 });

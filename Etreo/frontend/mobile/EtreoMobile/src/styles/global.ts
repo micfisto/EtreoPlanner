@@ -2,7 +2,7 @@ export const colors = {
     greyMain: '#252221',
     darkGreyMain: '#181514',
     lightGreyMain: '#3C3634',
-    cream: '#FCF7E4',
+    cream: '#FFF2DE',
     beige: '#CDB7A0',
     lightYellow: '#FFDC88',
     yellow: '#F9B91D',
