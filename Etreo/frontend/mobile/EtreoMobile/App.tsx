@@ -7,6 +7,7 @@ import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { AssistantScreen } from "./src/screens/AssistantScreen";
 import { AppTab, BottomNavBar } from "./src/screens/components/BottomNavBar";
 import { getAccessToken } from "./src/storage/authStorage";
+import { getDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
 import { colors } from "./src/styles/global";
@@ -32,6 +33,10 @@ export default function App() {
     const translateX = useRef(new Animated.Value(-activeIndex * screenWidth)).current;
 
     useEffect(() => {
+        getDatabase().catch((error) => {
+            console.error("Failed to initialize local database", error);
+        });
+
         const checkStoredSession = async () => {
             try {
                 const token = await getAccessToken();
@@ -87,7 +92,7 @@ export default function App() {
 
     return (
         <SafeAreaProvider>
-            <View style={{ flex: 1, backgroundColor: colors.darkGreyMain, overflow: "hidden" }}>
+            <View style={{ flex: 1, backgroundColor: colors.greyMain, overflow: "hidden" }}>
                 <Animated.View
                     style={{
                         flex: 1,

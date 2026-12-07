@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from "react";
+import React, {useCallback, useEffect, useMemo, useState} from "react";
 import {Lang} from "../i18n/i18n";
 import {homeScreen} from "../i18n/HomeScreen.i18n";
 import {
@@ -7,16 +7,31 @@ import {
 import {SafeAreaView} from "react-native-safe-area-context";
 import {homeScreenStyle} from "../styles/screens/HomeScreen/HomeScreen.styles";
 import {AgendaItem} from "../dto/AgendaItem";
-import {PlannedTaskResponseDto} from "../dto/PlannedTask.dto";
+import {PlannedTaskRequestDto, PlannedTaskResponseDto, UpdatePlannedTaskDto} from "../dto/PlannedTask.dto";
+import {EventRequestDto} from "../dto/Event.dto";
+import {ReminderRequestDto} from "../dto/Reminder.dto";
+import {
+    createEvent,
+    createPlannedTask,
+    createReminder,
+    deleteEvent,
+    deletePlannedTask,
+    deleteReminder,
+    listEvents,
+    listPlannedTasks,
+    listReminders,
+    updateEvent,
+    updatePlannedTask,
+    updateReminder,
+} from "../db/agendaRepository";
 import {buildDayAgenda, HighlightCardItem, isSameCalendarDay} from "../utils/agendaHelpers";
 import {WeekHeader} from "./HomeScreenComponents/WeekHeader";
 import {EmptyDayView} from "./HomeScreenComponents/EmptyDayView";
 import ScrollView = Animated.ScrollView;
-import {AddAgendaItemModal} from "./HomeScreenComponents/AddAgendaItemModal";
+import {AgendaItemModalHost} from "./HomeScreenComponents/AgendaItemModalHost";
 
 interface HomeScreenProps {
     lang?: Lang;
-    agendaItems?: AgendaItem[];
     onOpenCalendar?: () => void;
     onToggleTaskComplete?: (task: PlannedTaskResponseDto) => void;
     onPressCreate?: () => void;
@@ -58,17 +73,86 @@ function getPlansHeading(selectedDate: Date, lang: Lang): string {
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-                                                   lang = 'ru',
-                                                   agendaItems = [],
-                                                   onOpenCalendar = () => {},
-                                                   onToggleTaskComplete  = () => {},
-                                                   onPressCreate  = () => {},
-                                                   onPressAssistant  = () => {},
-                                                   onPressItem = () => {}
-                                               }) => {
+                                                          lang = 'ru',
+                                                          onOpenCalendar = () => {
+                                                          },
+                                                          onToggleTaskComplete = () => {
+                                                          },
+                                                          onPressCreate = () => {
+                                                          },
+                                                          onPressAssistant = () => {
+                                                          },
+                                                          onPressItem = () => {
+                                                          }
+                                                      }) => {
     const styles = homeScreenStyle;
 
     const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+
+    const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
+
+    const reloadAgenda = useCallback(async () => {
+        const [tasks, events, reminders] = await Promise.all([
+            listPlannedTasks(),
+            listEvents(),
+            listReminders(),
+        ]);
+        setAgendaItems([
+            ...tasks.map((data) => ({ kind: 'Task' as const, data })),
+            ...events.map((data) => ({ kind: 'Event' as const, data })),
+            ...reminders.map((data) => ({ kind: 'Reminder' as const, data })),
+        ]);
+    }, []);
+
+    useEffect(() => {
+        reloadAgenda().catch((error) => {
+            console.error('Failed to load agenda items', error);
+        });
+    }, [reloadAgenda]);
+
+    const runMutation = useCallback(
+        (mutation: () => Promise<unknown>) => {
+            mutation()
+                .then(() => reloadAgenda())
+                .catch((error) => {
+                    console.error('Agenda mutation failed', error);
+                });
+        },
+        [reloadAgenda]
+    );
+
+    const handleCreateTask = useCallback(
+        (dto: PlannedTaskRequestDto) => runMutation(() => createPlannedTask(dto)),
+        [runMutation]
+    );
+    const handleUpdateTask = useCallback(
+        (id: string, dto: UpdatePlannedTaskDto) => runMutation(() => updatePlannedTask(id, dto)),
+        [runMutation]
+    );
+    const handleCreateEvent = useCallback(
+        (dto: EventRequestDto) => runMutation(() => createEvent(dto)),
+        [runMutation]
+    );
+    const handleUpdateEvent = useCallback(
+        (id: string, dto: EventRequestDto) => runMutation(() => updateEvent(id, dto)),
+        [runMutation]
+    );
+    const handleCreateReminder = useCallback(
+        (dto: ReminderRequestDto) => runMutation(() => createReminder(dto)),
+        [runMutation]
+    );
+    const handleUpdateReminder = useCallback(
+        (id: string, dto: ReminderRequestDto) => runMutation(() => updateReminder(id, dto)),
+        [runMutation]
+    );
+    const handleDeleteItem = useCallback(
+        (item: AgendaItem) => {
+            if (item.kind === 'Task') runMutation(() => deletePlannedTask(item.data.id));
+            if (item.kind === 'Event') runMutation(() => deleteEvent(item.data.id));
+            if (item.kind === 'Reminder') runMutation(() => deleteReminder(item.data.id));
+        },
+        [runMutation]
+    );
 
     const heading = useMemo(
         () => getPlansHeading(selectedDate, lang),
@@ -103,11 +187,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </ScrollView>
                 </View>)}
 
-            <AddAgendaItemModal
+            <AgendaItemModalHost
                 visible={isCreateModalOpen}
+                mode="create"
+                defaultKind="task"
                 selectedDate={selectedDate}
                 lang={lang}
-                onClose={() => setIsCreateModalOpen(false)}/>
+                onClose={() => setIsCreateModalOpen(false)}
+                onCreateTask={handleCreateTask}
+                onUpdateTask={handleUpdateTask}
+                onCreateEvent={handleCreateEvent}
+                onUpdateEvent={handleUpdateEvent}
+                onCreateReminder={handleCreateReminder}
+                onUpdateReminder={handleUpdateReminder}
+                onDeleteItem={handleDeleteItem}/>
         </SafeAreaView>
     );
 
