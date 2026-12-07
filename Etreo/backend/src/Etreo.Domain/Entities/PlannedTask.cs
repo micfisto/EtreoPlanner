@@ -33,7 +33,7 @@ public class PlannedTask
         Id = Guid.NewGuid();
         Status = PlannedTaskStatus.Active;
         Deadline = deadline;
-        Priority = priority ?? Priority.Medium;
+        Priority = priority ?? Priority.NotUrgentImportant;
         CreatedAt = DateTime.UtcNow;
         IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
         ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
@@ -96,7 +96,7 @@ public class PlannedTask
         EstimatedDuration = DomainValidators.ValidateDuration(estimatedDuration);
 
         Deadline = deadline;
-        Priority = priority ?? Priority.Medium;
+        Priority = priority ?? Priority.NotUrgentImportant;
         IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
         ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
 

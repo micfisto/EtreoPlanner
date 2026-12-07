@@ -2,8 +2,8 @@
 
 public enum Priority
 {
-    VeryHigh,
-    High,
-    Medium,
-    Low
+    UrgentImportant,
+    UrgentNotImportant,
+    NotUrgentImportant,
+    NotUrgentNotImportant 
 }

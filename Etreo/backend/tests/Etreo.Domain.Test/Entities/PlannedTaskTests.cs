@@ -27,13 +27,13 @@ public class PlannedTaskTests
             "Description",
             DateTime.UtcNow.AddDays(1),
             TimeSpan.FromHours(2),
-            Priority.High,
+            Priority.UrgentNotImportant,
             null,
             null);
 
         task.UserId.Should().Be(userId);
         task.Title.Should().Be(title);
-        task.Priority.Should().Be(Priority.High);
+        task.Priority.Should().Be(Priority.UrgentNotImportant);
         task.Status.Should().Be(PlannedTaskStatus.Active);
     }
 
@@ -48,7 +48,7 @@ public class PlannedTaskTests
             "Description",
             DateTime.UtcNow.AddDays(1),
             TimeSpan.FromHours(2),
-            Priority.High,
+            Priority.UrgentNotImportant,
             null,
             null);
 
@@ -68,7 +68,7 @@ public class PlannedTaskTests
             "",
             DateTime.UtcNow.AddDays(1),
             TimeSpan.FromHours(-2),
-            Priority.High,
+            Priority.UrgentNotImportant,
             null,
             null
         );
