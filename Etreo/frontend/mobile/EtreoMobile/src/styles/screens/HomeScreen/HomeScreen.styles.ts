@@ -5,7 +5,7 @@ export const homeScreenStyle = StyleSheet.create({
     container: {
         flex: 1,
         display: "flex",
-        backgroundColor: colors.darkGreyMain,
+        backgroundColor: colors.greyMain,
         justifyContent: 'center',
         alignItems: 'center',
         paddingHorizontal: 20,

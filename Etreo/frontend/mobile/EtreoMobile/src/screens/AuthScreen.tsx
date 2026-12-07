@@ -307,9 +307,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showRegisterPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOnIcon width={20} height={20} color={colors.greyMain}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOffIcon width={20} height={20} color={colors.greyMain}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.password}/>
@@ -338,9 +338,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showConfirmPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOnIcon width={20} height={20} color={colors.greyMain}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.darkGreyMain}/>
+                                        <VisibilityOffIcon width={20} height={20} color={colors.greyMain}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.confirmPassword}/>

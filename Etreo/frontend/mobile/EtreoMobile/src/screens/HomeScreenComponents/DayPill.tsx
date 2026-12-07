@@ -31,12 +31,12 @@ export const DayPill: React.FC<DayPillProps> = ({
 
     const backgroundColor = progress.interpolate({
         inputRange: [0, 1],
-        outputRange: [colors.darkGreyMain, colors.cream],
+        outputRange: [colors.greyMain, colors.cream],
     });
 
     const textColor = progress.interpolate({
         inputRange: [0, 1],
-        outputRange: [colors.cream, colors.darkGreyMain],
+        outputRange: [colors.cream, colors.greyMain],
     });
 
     const widthStyle: StyleProp<ViewStyle> = pillWidth

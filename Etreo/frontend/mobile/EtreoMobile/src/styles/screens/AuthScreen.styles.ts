@@ -5,7 +5,7 @@ export const authScreenStyle = StyleSheet.create({
     container: {
         flex: 1,
         display: "flex",
-        backgroundColor: colors.darkGreyMain,
+        backgroundColor: colors.greyMain,
         justifyContent: 'center',
         alignItems: 'center',
         paddingHorizontal: 20,
@@ -24,7 +24,7 @@ export const authScreenStyle = StyleSheet.create({
     title: {
         fontFamily: typography.playfairDisplayBold,
         fontSize: 28,
-        color: colors.darkGreyMain,
+        color: colors.greyMain,
     },
     inputContainer: {
         maxWidth: 260,
@@ -42,7 +42,7 @@ export const authScreenStyle = StyleSheet.create({
         borderWidth: 1,
         display: 'flex',
         justifyContent: 'flex-start',
-        color: colors.darkGreyMain,
+        color: colors.greyMain,
         fontFamily: typography.geologicaExtraLight,
         fontSize: 14,
         width: '100%',
@@ -84,7 +84,7 @@ export const authScreenStyle = StyleSheet.create({
         fontSize: 14,
     },
     switchHint: {
-        color: colors.darkGreyMain,
+        color: colors.greyMain,
         fontFamily: typography.geologicaRegular,
         fontSize: 14,
     }

@@ -66,6 +66,6 @@ export const weekHeaderStyles = StyleSheet.create({
         lineHeight: 16,
     },
     textSelected: {
-        color: colors.darkGreyMain,
+        color: colors.greyMain,
     }
 });
