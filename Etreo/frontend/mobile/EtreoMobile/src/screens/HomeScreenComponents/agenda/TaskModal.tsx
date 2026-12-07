@@ -1,0 +1,322 @@
+import React, { forwardRef, useImperativeHandle, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
+import { PlannedTaskStatus, TaskPriority } from "../../../dto/Enums";
+import {
+    PlannedTaskRequestDto,
+    PlannedTaskResponseDto,
+    UpdatePlannedTaskDto,
+} from "../../../dto/PlannedTask.dto";
+import { AgendaItemModal } from "../../../i18n/AgendaItemModal.i18n";
+import { Lang } from "../../../i18n/i18n";
+import { AddAgendaItemModalStyles } from "../../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
+import { AgendaModalMode } from "../AgendaItemModalHost";
+import { FieldErrorTooltip } from "../../components/FieldErrorTooltip";
+import {
+    PlannedTaskFormErrors,
+    PlannedTaskFormValues,
+    validatePlannedTask,
+} from "../../../utils/validation/agendaValidation";
+import { parseTimeSpanToMinutes } from "../../../utils/agendaHelpers";
+import TaskDefaultIcon from "../../../../assets/icons/task-default.svg";
+import DescriptionIcon from "../../../../assets/icons/description.svg";
+import Hourglass from "../../../../assets/icons/hourglass.svg";
+import Hours from "../../../../assets/icons/hours.svg";
+import { colors } from "../../../styles/global";
+import {
+    DateTimePickerModal,
+    DurationPickerModal,
+    formatDateTimeLabel,
+} from '../../components/CustomAgendaPickers'
+
+export interface AgendaFormHandle {
+    submit: () => void;
+}
+
+export interface TaskModalProps {
+    mode: AgendaModalMode;
+    selectedDate: Date;
+    task?: PlannedTaskResponseDto | null;
+    lang: Lang;
+    onClose: () => void;
+    onCreate?: (dto: PlannedTaskRequestDto) => void;
+    onUpdate?: (id: string, dto: UpdatePlannedTaskDto) => void;
+}
+
+const PRIORITY_META: { value: TaskPriority; color: string }[] = [
+    { value: TaskPriority.UrgentImportant, color: colors.red },
+    { value: TaskPriority.UrgentNotImportant, color: colors.orange },
+    { value: TaskPriority.NotUrgentImportant, color: colors.green },
+    { value: TaskPriority.NotUrgentNotImportant, color: colors.violet },
+];
+
+function textLinesFromHeight(height: number): number {
+    const approxLineHeight = 20;
+    return Math.round(height / approxLineHeight);
+}
+
+function formatMinutesToTimeSpan(totalMinutes: number): string {
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00`;
+}
+
+export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
+    ({ mode, selectedDate, task, lang, onClose, onCreate, onUpdate }, ref) => {
+        const styles = AddAgendaItemModalStyles;
+        const content = AgendaItemModal;
+        const isReadOnly = mode === "view";
+
+        const [title, setTitle] = useState(task?.title ?? "");
+        const [description, setDescription] = useState(task?.description ?? "");
+        const [isMultilineDesc, setIsMultilineDesc] = useState(false);
+
+        const [deadlineDate, setDeadlineDate] = useState<Date>(() =>
+            task?.deadline ? new Date(task.deadline) : new Date(selectedDate)
+        );
+        const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
+
+        const [totalMinutes, setTotalMinutes] = useState<number>(() => {
+            const mins = task?.estimatedDuration
+                ? parseTimeSpanToMinutes(task.estimatedDuration)
+                : null;
+            return mins !== null && mins > 0 ? mins : 0;
+        });
+        const [isDurationModalOpen, setIsDurationModalOpen] = useState(false);
+        const [errors, setErrors] = useState<PlannedTaskFormErrors>({});
+
+        const clearFieldError = (field: keyof PlannedTaskFormErrors) => {
+            setErrors((prev) => {
+                if (!prev[field]) return prev;
+                const next = { ...prev };
+                delete next[field];
+                return next;
+            });
+        };
+
+        const [priority, setPriority] = useState<TaskPriority>(
+            task?.priority ?? TaskPriority.NotUrgentNotImportant
+        );
+        const [isPriorityOpen, setIsPriorityOpen] = useState(false);
+
+        const status = task?.status ?? PlannedTaskStatus.Active;
+
+        const priorityOptions = PRIORITY_META.map((item) => ({
+            ...item,
+            label: content.priorities[item.value][lang],
+        }));
+
+        const selectedPriorityMeta =
+            priorityOptions.find((p) => p.value === priority) ?? priorityOptions[3];
+
+        useImperativeHandle(ref, () => ({
+            submit: () => {
+                const estimatedDuration =
+                    totalMinutes > 0 ? formatMinutesToTimeSpan(totalMinutes) : null;
+
+                const values: PlannedTaskFormValues = {
+                    title,
+                    description,
+                    deadline: deadlineDate.toISOString(),
+                    estimatedDuration,
+                    iconCode: task?.iconCode ?? null,
+                    colorCode: task?.colorCode ?? null,
+                };
+
+                const nextErrors = validatePlannedTask(values, lang);
+                if (Object.keys(nextErrors).length > 0) {
+                    setErrors(nextErrors);
+                    return;
+                }
+                setErrors({});
+
+                const dto = {
+                    title: title.trim(),
+                    description: description.trim() || null,
+                    deadline: deadlineDate.toISOString(),
+                    estimatedDuration,
+                    priority,
+                    iconCode: task?.iconCode ?? null,
+                    colorCode: task?.colorCode ?? null,
+                };
+
+                if (mode === "edit" && task) {
+                    onUpdate?.(task.id, dto);
+                } else {
+                    onCreate?.(dto);
+                }
+                onClose();
+            },
+        }));
+
+        const durationLabel =
+            totalMinutes > 0
+                ? lang === "ru"
+                    ? `${Math.floor(totalMinutes / 60)} ч ${totalMinutes % 60} мин`
+                    : `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
+                : "";
+
+        return (
+            <View style={styles.itemProperties}>
+                {mode !== "create" && (
+                    <Text style={styles.status}>{content.taskStatus[status][lang]}</Text>
+                )}
+
+                <View
+                    style={[
+                        styles.inputWrapper,
+                        errors.title ? styles.inputError : null,
+                        errors.title ? { zIndex: 20, elevation: 20 } : null,
+                    ]}
+                >
+                    <TextInput
+                        key="item-title"
+                        editable={!isReadOnly}
+                        placeholder={content.fields.title[lang]}
+                        placeholderTextColor={colors.beige}
+                        value={title}
+                        onChangeText={(val) => {
+                            setTitle(val);
+                            clearFieldError("title");
+                        }}
+                        style={styles.input}
+                    />
+                    <View style={styles.iconsWrapper}>
+                        <Pressable>
+                            <TaskDefaultIcon color={colors.beige} height={14} width={14} />
+                        </Pressable>
+                        <Pressable style={styles.itemColor} />
+                    </View>
+                    <FieldErrorTooltip message={errors.title} />
+                </View>
+
+                <View style={{ position: "relative" }}>
+                    <Pressable
+                        style={styles.rowWrapper}
+                        onPress={() => !isReadOnly && setIsDeadlineModalOpen(true)}
+                    >
+                        <Hours color={colors.beige} height={14} width={14} />
+                        <Text style={styles.rowText}>
+                            {content.fields.deadline[lang]}: {formatDateTimeLabel(deadlineDate)}
+                        </Text>
+                    </Pressable>
+                    <FieldErrorTooltip message={errors.deadline} />
+                </View>
+
+                <DateTimePickerModal
+                    visible={isDeadlineModalOpen && !isReadOnly}
+                    value={deadlineDate}
+                    lang={lang}
+                    onConfirm={(next) => {
+                        setDeadlineDate(next);
+                        clearFieldError("deadline");
+                        setIsDeadlineModalOpen(false);
+                    }}
+                    onClose={() => setIsDeadlineModalOpen(false)}
+                />
+
+                <View style={{ position: "relative" }}>
+                    <Pressable
+                        style={styles.rowWrapper}
+                        onPress={() => !isReadOnly && setIsDurationModalOpen(true)}
+                    >
+                        <Hourglass color={colors.beige} height={14} width={14} />
+                        <Text style={styles.rowText}>
+                            {content.fields.estimatedDuration[lang]} {durationLabel}
+                        </Text>
+                    </Pressable>
+                    <FieldErrorTooltip message={errors.estimatedDuration} />
+                </View>
+
+                <DurationPickerModal
+                    visible={isDurationModalOpen && !isReadOnly}
+                    totalMinutes={totalMinutes}
+                    lang={lang}
+                    onConfirm={(nextMins) => {
+                        setTotalMinutes(nextMins);
+                        clearFieldError("estimatedDuration");
+                        setIsDurationModalOpen(false);
+                    }}
+                    onClose={() => setIsDurationModalOpen(false)}
+                />
+
+                <Pressable
+                    style={styles.rowWrapper}
+                    onPress={() => !isReadOnly && setIsPriorityOpen((prev) => !prev)}
+                >
+                    <View
+                        style={[
+                            styles.itemColor,
+                            { backgroundColor: selectedPriorityMeta.color },
+                        ]}
+                    />
+                    <Text style={styles.rowText}>
+                        {content.fields.priority[lang]}: {selectedPriorityMeta.label}
+                    </Text>
+                </Pressable>
+
+                {isPriorityOpen && !isReadOnly && (
+                    <View style={styles.priorityBox}>
+                        {priorityOptions.map((option) => {
+                            const active = option.value === priority;
+                            return (
+                                <Pressable
+                                    key={option.value}
+                                    style={styles.priorityOptionRow}
+                                    onPress={() => {
+                                        setPriority(option.value);
+                                        setIsPriorityOpen(false);
+                                    }}
+                                >
+                                    <View style={[styles.radioOuter, active && styles.radioOuterActive]}>
+                                        {active && <View style={styles.radioInner} />}
+                                    </View>
+                                    <Text style={[styles.rowText, { flex: 1 }]}>
+                                        {option.label}
+                                    </Text>
+                                    <View
+                                        style={[
+                                            styles.priorityDot,
+                                            { backgroundColor: option.color },
+                                        ]}
+                                    />
+                                </Pressable>
+                            );
+                        })}
+                    </View>
+                )}
+
+                <View
+                    style={[
+                        styles.inputWrapper,
+                        isMultilineDesc && styles.inputWrapperMultiline,
+                        errors.description ? styles.inputError : null,
+                        errors.description ? { zIndex: 20, elevation: 20 } : null,
+                    ]}
+                >
+                    <DescriptionIcon color={colors.beige} height={14} width={14} />
+                    <TextInput
+                        key="item-description"
+                        editable={!isReadOnly}
+                        multiline
+                        placeholder={content.fields.description[lang]}
+                        placeholderTextColor={colors.beige}
+                        value={description}
+                        onChangeText={(text) => {
+                            setDescription(text);
+                            clearFieldError("description");
+                            if (text.split("\n").length >= 4) {
+                                setIsMultilineDesc(true);
+                            }
+                        }}
+                        onContentSizeChange={(e) => {
+                            const lineCount = textLinesFromHeight(e.nativeEvent.contentSize.height);
+                            setIsMultilineDesc(lineCount >= 4 || description.split("\n").length >= 4);
+                        }}
+                        style={[styles.input, isMultilineDesc && styles.inputMultiline]}
+                    />
+                    <FieldErrorTooltip message={errors.description} />
+                </View>
+            </View>
+        );
+    }
+);
