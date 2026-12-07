@@ -3,7 +3,7 @@ import {
     IsoDateString,
     Mood,
     PlannedTaskStatus,
-    Priority,
+    TaskPriority,
     TimeSpanString,
 } from './Enums';
 
@@ -12,7 +12,7 @@ export interface PlannedTaskRequestDto {
     description: string | null;
     deadline: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
-    priority: Priority | null;
+    priority: TaskPriority | null;
     iconCode: string | null;
     colorCode: string | null;
 }
@@ -22,7 +22,7 @@ export interface UpdatePlannedTaskDto {
     description: string | null;
     deadline: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
-    priority: Priority | null;
+    priority: TaskPriority | null;
     iconCode: string | null;
     colorCode: string | null;
 }
@@ -40,7 +40,7 @@ export interface PlannedTaskResponseDto {
     deadline: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
     status: PlannedTaskStatus;
-    priority: Priority;
+    priority: TaskPriority;
     actualDuration: TimeSpanString | null;
     mood: Mood | null;
     iconCode: string | null;

@@ -1,5 +1,5 @@
 import { AgendaItem } from '../dto/AgendaItem';
-import { IsoDateString, PlannedTaskStatus, Priority, TimeSpanString } from '../dto/Enums';
+import { IsoDateString, PlannedTaskStatus, TaskPriority, TimeSpanString } from '../dto/Enums';
 import { EventResponseDto } from '../dto/Event.dto';
 import { PlannedTaskResponseDto } from '../dto/PlannedTask.dto';
 import { homeScreen } from "../i18n/HomeScreen.i18n";
@@ -75,10 +75,10 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
     );
 
     const veryHighTasks = tasks.filter(
-        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === Priority.VeryHigh
+        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === TaskPriority.UrgentImportant
     );
     const highTasks = tasks.filter(
-        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === Priority.High
+        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === TaskPriority.NotUrgentImportant
     );
 
     let sliderItems: HighlightCardItem[] = [];

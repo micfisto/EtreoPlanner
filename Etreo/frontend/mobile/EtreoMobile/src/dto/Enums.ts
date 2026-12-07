@@ -14,11 +14,11 @@ export enum PlannedTaskStatus {
     Active = 'Active',
 }
 
-export enum Priority {
-    VeryHigh = 'VeryHigh',
-    High = 'High',
-    Medium = 'Medium',
-    Low = 'Low',
+export enum TaskPriority {
+    UrgentImportant = 'UrgentImportant',
+    UrgentNotImportant = 'UrgentNotImportant',
+    NotUrgentImportant = 'NotUrgentImportant',
+    NotUrgentNotImportant = 'NotUrgentNotImportant',
 }
 
 export enum UserRole {
@@ -30,4 +30,10 @@ export enum UserStatus {
     Active = 'Active',
     Deactivated = 'Deactivated',
     Deleted = 'Deleted',
+}
+
+export enum EventTimeStatus {
+    Past = 'Past',
+    Upcoming = 'Upcoming',
+    Later = 'Later',
 }
