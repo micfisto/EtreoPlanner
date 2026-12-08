@@ -4,20 +4,20 @@ export const agendaValidationErrors = {
     title: {
         required: {ru: 'Введите название', en: 'Title is required'},
         maxLength: {
-            ru: 'Название не должно превышать 200 символов',
-            en: 'Title must not exceed 200 characters',
+            ru: 'Название не должно превышать 80 символов',
+            en: 'Title must not exceed 80 characters',
         },
     },
     description: {
         maxLength: {
-            ru: 'Описание не должно превышать 800 символов',
-            en: 'Description must not exceed 800 characters',
+            ru: 'Описание не должно превышать 400 символов',
+            en: 'Description must not exceed 400 characters',
         },
     },
     location: {
         maxLength: {
-            ru: 'Местоположение не должно превышать 254 символов',
-            en: 'Location must not exceed 254 characters',
+            ru: 'Местоположение не должно превышать 100 символов',
+            en: 'Location must not exceed 100 characters',
         },
     },
     date: {
@@ -34,18 +34,28 @@ export const agendaValidationErrors = {
         invalid: {ru: 'Некорректная длительность', en: 'Invalid duration'},
         negative: {ru: 'Длительность не может быть отрицательной', en: 'Duration cannot be negative'},
     },
-    code: {
+    iconCode: {
         tooShort: {
-            ru: 'Код должен содержать не менее 2 символов',
-            en: 'Code must be at least 2 characters',
+            ru: 'Код иконки должен содержать не менее 2 символов',
+            en: 'Icon code must be at least 2 characters',
         },
         tooLong: {
-            ru: 'Код не должен превышать 50 символов',
-            en: 'Code must not exceed 50 characters',
+            ru: 'Код иконки не должен превышать 50 символов',
+            en: 'Icon code must not exceed 50 characters',
         },
         invalid: {
             ru: 'Допустимы только строчные буквы, цифры, дефис и подчёркивание',
             en: 'Only lowercase letters, digits, hyphen and underscore are allowed',
+        },
+    },
+    colorCode: {
+        invalidLength: {
+            ru: 'Код цвета должен содержать 7 символов (например, #FF5733)',
+            en: 'Color code must be 7 characters long (e.g., #FF5733)',
+        },
+        invalid: {
+            ru: 'Некорректный HEX-код цвета (формат #RRGGBB)',
+            en: 'Invalid HEX color code (#RRGGBB format)',
         },
     },
 } satisfies Record<string, Record<string, LocalizedText>>;

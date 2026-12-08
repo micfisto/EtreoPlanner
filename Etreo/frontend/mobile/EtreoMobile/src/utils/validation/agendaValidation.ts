@@ -1,22 +1,28 @@
-import {Lang} from '../../i18n/i18n';
+import {Lang, LocalizedText} from '../../i18n/i18n';
 import {agendaValidationErrors} from '../../i18n/AgendaValidation.i18n';
 
-// Mirrors backend rules from Etreo.Domain (DomainValidators, GeneralConstants,
-// PlannedTask / Event / Reminder entities). Keep in sync with the backend.
-
 export const AGENDA_LIMITS = {
-    maxTitleLength: 200,
-    maxDescriptionLength: 800,
-    maxLocationLength: 254,
+    maxTitleLength: 80,
+    maxDescriptionLength: 400,
+    maxLocationLength: 100,
     minCodeLength: 2,
     maxCodeLength: 50,
+    hexCodeLength: 7,
 } as const;
 
-const CODE_REGEX = /^[a-z0-9-_]+$/;
+const ICON_CODE_REGEX = /^[a-z0-9-_]+$/;
+const HEX_CODE_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
+type CodeErrorMessages = {
+    tooShort?: LocalizedText;
+    tooLong?: LocalizedText;
+    invalidLength?: LocalizedText;
+    invalid: LocalizedText;
+};
 
 const agendaErrors = agendaValidationErrors;
 
-function t(message: {ru: string; en: string}, lang: Lang): string {
+function t(message: LocalizedText, lang: Lang): string {
     return message[lang];
 }
 
@@ -73,8 +79,6 @@ function validateRequiredDate(value: string | null | undefined, lang: Lang): str
     return undefined;
 }
 
-// Parses TimeSpanString like "hh:mm", "hh:mm:ss" or "d.hh:mm:ss" into total minutes.
-// Returns null when the format is invalid.
 function parseTimeSpanToMinutes(timeSpan: string): number | null {
     const match = /^(?:(\d+)\.)?(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/.exec(timeSpan.trim());
     if (!match)
@@ -102,20 +106,31 @@ function validateDuration(duration: string | null | undefined, lang: Lang): stri
     return undefined;
 }
 
-function validateCode(code: string | null | undefined, lang: Lang): string | undefined {
+function validateCode(
+    code: string | null | undefined,
+    lang: Lang,
+    regex: RegExp,
+    maxLength: number,
+    messages: CodeErrorMessages,
+    minLength?: number
+): string | undefined {
     const trimmed = (code ?? '').trim().toLowerCase();
 
     if (!trimmed)
         return undefined;
 
-    if (trimmed.length < AGENDA_LIMITS.minCodeLength)
-        return t(agendaErrors.code.tooShort, lang);
+    if (minLength !== undefined && trimmed.length < minLength) {
+        const msg = messages.tooShort ?? messages.invalidLength;
+        if (msg) return t(msg, lang);
+    }
 
-    if (trimmed.length > AGENDA_LIMITS.maxCodeLength)
-        return t(agendaErrors.code.tooLong, lang);
+    if (trimmed.length > maxLength) {
+        const msg = messages.tooLong ?? messages.invalidLength;
+        if (msg) return t(msg, lang);
+    }
 
-    if (!CODE_REGEX.test(trimmed))
-        return t(agendaErrors.code.invalid, lang);
+    if (!regex.test(trimmed))
+        return t(messages.invalid, lang);
 
     return undefined;
 }
@@ -151,10 +166,24 @@ export function validatePlannedTask(
     const durationErr = validateDuration(values.estimatedDuration, lang);
     if (durationErr) errors.estimatedDuration = durationErr;
 
-    const iconErr = validateCode(values.iconCode, lang);
+    const iconErr = validateCode(
+        values.iconCode,
+        lang,
+        ICON_CODE_REGEX,
+        AGENDA_LIMITS.maxCodeLength,
+        agendaErrors.iconCode,
+        AGENDA_LIMITS.minCodeLength
+    );
     if (iconErr) errors.iconCode = iconErr;
 
-    const colorErr = validateCode(values.colorCode, lang);
+    const colorErr = validateCode(
+        values.colorCode,
+        lang,
+        HEX_CODE_REGEX,
+        AGENDA_LIMITS.hexCodeLength,
+        agendaErrors.colorCode,
+        AGENDA_LIMITS.hexCodeLength
+    );
     if (colorErr) errors.colorCode = colorErr;
 
     return errors;
@@ -198,10 +227,24 @@ export function validateEvent(
     const descriptionErr = validateDescription(values.description, lang);
     if (descriptionErr) errors.description = descriptionErr;
 
-    const iconErr = validateCode(values.iconCode, lang);
+    const iconErr = validateCode(
+        values.iconCode,
+        lang,
+        ICON_CODE_REGEX,
+        AGENDA_LIMITS.maxCodeLength,
+        agendaErrors.iconCode,
+        AGENDA_LIMITS.minCodeLength
+    );
     if (iconErr) errors.iconCode = iconErr;
 
-    const colorErr = validateCode(values.colorCode, lang);
+    const colorErr = validateCode(
+        values.colorCode,
+        lang,
+        HEX_CODE_REGEX,
+        AGENDA_LIMITS.hexCodeLength,
+        agendaErrors.colorCode,
+        AGENDA_LIMITS.hexCodeLength
+    );
     if (colorErr) errors.colorCode = colorErr;
 
     return errors;
@@ -232,10 +275,24 @@ export function validateReminder(
     const descriptionErr = validateDescription(values.description, lang);
     if (descriptionErr) errors.description = descriptionErr;
 
-    const iconErr = validateCode(values.iconCode, lang);
+    const iconErr = validateCode(
+        values.iconCode,
+        lang,
+        ICON_CODE_REGEX,
+        AGENDA_LIMITS.maxCodeLength,
+        agendaErrors.iconCode,
+        AGENDA_LIMITS.minCodeLength
+    );
     if (iconErr) errors.iconCode = iconErr;
 
-    const colorErr = validateCode(values.colorCode, lang);
+    const colorErr = validateCode(
+        values.colorCode,
+        lang,
+        HEX_CODE_REGEX,
+        AGENDA_LIMITS.hexCodeLength,
+        agendaErrors.colorCode,
+        AGENDA_LIMITS.hexCodeLength
+    );
     if (colorErr) errors.colorCode = colorErr;
 
     return errors;
