@@ -195,9 +195,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showLoginPassword ? (
-                                        <VisibilityOnIcon width={20} height={20}/>
+                                        <VisibilityOnIcon width={20} height={20} color={colors.beige}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20}/>
+                                        <VisibilityOffIcon width={20} height={20} color={colors.beige}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.loginPassword}/>
@@ -307,9 +307,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showRegisterPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.greyMain}/>
+                                        <VisibilityOnIcon width={20} height={20} color={colors.beige}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.greyMain}/>
+                                        <VisibilityOffIcon width={20} height={20} color={colors.beige}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.password}/>
@@ -338,9 +338,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                                     hitSlop={8}
                                 >
                                     {showConfirmPassword ? (
-                                        <VisibilityOnIcon width={20} height={20} color={colors.greyMain}/>
+                                        <VisibilityOnIcon width={20} height={20} color={colors.beige}/>
                                     ) : (
-                                        <VisibilityOffIcon width={20} height={20} color={colors.greyMain}/>
+                                        <VisibilityOffIcon width={20} height={20} color={colors.beige}/>
                                     )}
                                 </Pressable>
                                 <FieldErrorTooltip message={errors.confirmPassword}/>
