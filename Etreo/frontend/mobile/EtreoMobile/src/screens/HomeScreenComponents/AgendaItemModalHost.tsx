@@ -123,8 +123,6 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
         const showSub = Keyboard.addListener(showEvent, (e) => {
             const screenHeight = Dimensions.get('screen').height;
             const keyboardTop = screenHeight - e.endCoordinates.height;
-            // Card is vertically centered in the full-screen container, so its
-            // untransformed bottom edge is screenHeight/2 + cardHeight/2.
             const cardBottom = screenHeight / 2 + cardHeightRef.current / 2;
             const overlap = cardBottom - keyboardTop;
             animateTo(overlap > 0 ? -overlap : 0);

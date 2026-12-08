@@ -4,7 +4,7 @@ import {colors, typography} from "../../global";
 export const EmptyDayViewStyles = StyleSheet.create({
     container: {
         flex: 1,
-        paddingTop: 110,
+        paddingTop: 120,
         justifyContent: 'flex-start',
         alignItems: 'center',
         gap: 30

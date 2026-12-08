@@ -3,12 +3,11 @@ import {colors, typography} from "../../global";
 
 export const weekHeaderStyles = StyleSheet.create({
     container: {
-        paddingTop: 10,
         width: "100%",
-        maxWidth: 320,
         gap: 20,
         display: "flex",
         flexDirection: "column",
+        backgroundColor: colors.greyMain,
     },
     calendarContainer: {
         justifyContent: "space-between",

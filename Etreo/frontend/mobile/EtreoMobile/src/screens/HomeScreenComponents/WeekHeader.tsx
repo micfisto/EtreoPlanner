@@ -7,13 +7,13 @@ import {
     Text,
     View,
 } from "react-native";
-import { homeScreen } from "../../i18n/HomeScreen.i18n";
-import { getIsoWeekNumber, isSameCalendarDay } from "../../utils/agendaHelpers";
-import { Lang } from "../../i18n/i18n";
-import { weekHeaderStyles } from "../../styles/screens/HomeScreen/WeekHeader.styles";
 import CalendarIcon from "../../../assets/icons/calendar.svg";
-import {DayPill} from "./DayPill";
-import {colors} from "../../styles/global";
+import { homeScreen as content } from "../../i18n/HomeScreen.i18n";
+import { Lang } from "../../i18n/i18n";
+import { colors } from "../../styles/global";
+import { weekHeaderStyles as styles } from "../../styles/screens/HomeScreen/WeekHeader.styles";
+import { getIsoWeekNumber, isSameCalendarDay } from "../../utils/agendaHelpers";
+import { DayPill } from "./DayPill";
 
 interface WeekHeaderProps {
     selectedDate: Date;
@@ -45,9 +45,6 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
                                                           onOpenCalendar,
                                                           lang = "ru",
                                                       }) => {
-    const styles = weekHeaderStyles;
-    const content = homeScreen;
-
     const [rowWidth, setRowWidth] = useState<number>(0);
 
     const selectedDateRef = useRef(selectedDate);
@@ -166,8 +163,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
 
     const monthLabel = `${content.months[selectedDate.getMonth()][lang]}, ${selectedDate.getFullYear()}`;
 
-    const pillWidth =
-        rowWidth > 0 ? (rowWidth - DAY_GAP * 6) / 7 : undefined;
+    const pillWidth = rowWidth > 0 ? (rowWidth - DAY_GAP * 6) / 7 : undefined;
 
     return (
         <View style={styles.container}>
@@ -179,7 +175,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
                     hitSlop={10}
                 >
                     <Text style={styles.monthText}>{monthLabel}</Text>
-                    <CalendarIcon height={16} width={16} color={colors.beige}/>
+                    <CalendarIcon height={16} width={16} color={colors.cream} />
                 </Pressable>
                 <Text style={styles.weekText}>
                     {content.weekLabel[lang]} {weekNumber}

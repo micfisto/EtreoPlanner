@@ -1,207 +1,396 @@
-import React, {useCallback, useEffect, useMemo, useState} from "react";
-import {Lang} from "../i18n/i18n";
-import {homeScreen} from "../i18n/HomeScreen.i18n";
-import {
-    KeyboardAvoidingView, View, Platform, Text, Animated,
-} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {homeScreenStyle} from "../styles/screens/HomeScreen/HomeScreen.styles";
+import React, {useEffect, useMemo, useState} from "react";
+import {Pressable, ScrollView, Text, View} from "react-native";
 import {AgendaItem} from "../dto/AgendaItem";
-import {PlannedTaskRequestDto, PlannedTaskResponseDto, UpdatePlannedTaskDto} from "../dto/PlannedTask.dto";
+import {PlannedTaskStatus, TaskPriority} from "../dto/Enums";
 import {EventRequestDto} from "../dto/Event.dto";
-import {ReminderRequestDto} from "../dto/Reminder.dto";
 import {
-    createEvent,
-    createPlannedTask,
-    createReminder,
-    deleteEvent,
-    deletePlannedTask,
-    deleteReminder,
-    listEvents,
-    listPlannedTasks,
-    listReminders,
-    updateEvent,
-    updatePlannedTask,
-    updateReminder,
-} from "../db/agendaRepository";
-import {buildDayAgenda, HighlightCardItem, isSameCalendarDay} from "../utils/agendaHelpers";
-import {WeekHeader} from "./HomeScreenComponents/WeekHeader";
+    CompletionDetailsDto,
+    PlannedTaskRequestDto,
+    UpdatePlannedTaskDto,
+} from "../dto/PlannedTask.dto";
+import {ReminderRequestDto} from "../dto/Reminder.dto";
+import {homeScreen as content} from "../i18n/HomeScreen.i18n";
+import {Lang} from "../i18n/i18n";
+import {homeScreenStyle as styles} from "../styles/screens/HomeScreen/HomeScreen.styles";
+import {buildDayAgenda, splitDayItemsForTimeline} from "../utils/agendaHelpers";
+import {CalendarModal} from "./components/CustomAgendaPickers";
+import {
+    AgendaItemKind,
+    AgendaItemModalHost,
+    AgendaModalMode,
+} from "./HomeScreenComponents/AgendaItemModalHost";
+import {DayTimeline} from "./HomeScreenComponents/DayTimeline";
 import {EmptyDayView} from "./HomeScreenComponents/EmptyDayView";
-import ScrollView = Animated.ScrollView;
-import {AgendaItemModalHost} from "./HomeScreenComponents/AgendaItemModalHost";
+import {WeekHeader} from "./HomeScreenComponents/WeekHeader";
+import {HighlightSlider} from "./HomeScreenComponents/HighlightSlider";
 
 interface HomeScreenProps {
+    items?: AgendaItem[];
     lang?: Lang;
     onOpenCalendar?: () => void;
-    onToggleTaskComplete?: (task: PlannedTaskResponseDto) => void;
-    onPressCreate?: () => void;
-    onPressAssistant?: () => void;
-    onPressItem?: (item: AgendaItem) => void;
+    onOpenAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
+    onPressAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
+    onCreateTask?: (dto: PlannedTaskRequestDto) => void;
+    onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => void;
+    onCompleteTask?: (taskId: string, details: CompletionDetailsDto) => void;
+    onCreateEvent?: (dto: EventRequestDto) => void;
+    onUpdateEvent?: (id: string, dto: EventRequestDto) => void;
+    onCreateReminder?: (dto: ReminderRequestDto) => void;
+    onUpdateReminder?: (id: string, dto: ReminderRequestDto) => void;
+    onDeleteItem?: (item: AgendaItem) => void;
 }
 
-const content = homeScreen;
+function startOfDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
 
-function getPlansHeading(selectedDate: Date, lang: Lang): string {
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1);
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
-
-    if (isSameCalendarDay(selectedDate, today))
-        return `${content.whatPlansTitle[lang]}\n${content.whatPlansToday[lang]}`;
-
-    if (isSameCalendarDay(selectedDate, tomorrow))
-        return `${content.whatPlansTitle[lang]}\n${content.whatPlansTomorrow[lang]}`;
-
-    if (isSameCalendarDay(selectedDate, yesterday))
-        return `${content.yesterdayTitle[lang]}`;
-
-    const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const startOfSelected = new Date(
-        selectedDate.getFullYear(),
-        selectedDate.getMonth(),
-        selectedDate.getDate()
+function getDayHeaderTitle(selectedDate: Date, lang: Lang): string {
+    const todayStart = startOfDay(new Date());
+    const targetStart = startOfDay(selectedDate);
+    const diffDays = Math.round(
+        (targetStart.getTime() - todayStart.getTime()) / 86_400_000
     );
 
-    if (startOfSelected < startOfToday)
-        return `${content.pastDayTitle[lang]}`;
+    if (diffDays === 0) {
+        return `${content.whatPlansTitle[lang]}\n${content.whatPlansToday[lang]}`;
+    }
+    if (diffDays === 1) {
+        return `${content.whatPlansTitle[lang]}\n${content.whatPlansTomorrow[lang]}`;
+    }
+    if (diffDays === -1) {
+        return content.yesterdayTitle[lang];
+    }
+    if (diffDays < -1) {
+        return content.pastDayTitle[lang];
+    }
 
-    const daySuffix = content.whatPlansDay[selectedDate.getDay()][lang];
-    return `${content.whatPlansTitle[lang]}\n${daySuffix}`;
-
+    const dayPart = content.whatPlansDay[selectedDate.getDay()][lang];
+    return `${content.whatPlansTitle[lang]}\n${dayPart}`;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
-                                                          lang = 'ru',
-                                                          onOpenCalendar = () => {
-                                                          },
-                                                          onToggleTaskComplete = () => {
-                                                          },
-                                                          onPressCreate = () => {
-                                                          },
-                                                          onPressAssistant = () => {
-                                                          },
-                                                          onPressItem = () => {
-                                                          }
+                                                          items,
+                                                          lang = "ru",
+                                                          onOpenCalendar,
+                                                          onOpenAssistant,
+                                                          onPressAssistant,
+                                                          onCreateTask,
+                                                          onUpdateTask,
+                                                          onCompleteTask,
+                                                          onCreateEvent,
+                                                          onUpdateEvent,
+                                                          onCreateReminder,
+                                                          onUpdateReminder,
+                                                          onDeleteItem,
                                                       }) => {
-    const styles = homeScreenStyle;
-
     const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-
-    const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
-
-    const reloadAgenda = useCallback(async () => {
-        const [tasks, events, reminders] = await Promise.all([
-            listPlannedTasks(),
-            listEvents(),
-            listReminders(),
-        ]);
-        setAgendaItems([
-            ...tasks.map((data) => ({ kind: 'Task' as const, data })),
-            ...events.map((data) => ({ kind: 'Event' as const, data })),
-            ...reminders.map((data) => ({ kind: 'Reminder' as const, data })),
-        ]);
-    }, []);
+    const [localItems, setLocalItems] = useState<AgendaItem[]>(() => items ?? []);
 
     useEffect(() => {
-        reloadAgenda().catch((error) => {
-            console.error('Failed to load agenda items', error);
-        });
-    }, [reloadAgenda]);
+        if (items !== undefined) {
+            setLocalItems(items);
+        }
+    }, [items]);
 
-    const runMutation = useCallback(
-        (mutation: () => Promise<unknown>) => {
-            mutation()
-                .then(() => reloadAgenda())
-                .catch((error) => {
-                    console.error('Agenda mutation failed', error);
-                });
-        },
-        [reloadAgenda]
-    );
+    const [modalVisible, setModalVisible] = useState(false);
+    const [modalMode, setModalMode] = useState<AgendaModalMode>("create");
+    const [modalKind, setModalKind] = useState<AgendaItemKind>("task");
+    const [activeItem, setActiveItem] = useState<AgendaItem | null>(null);
 
-    const handleCreateTask = useCallback(
-        (dto: PlannedTaskRequestDto) => runMutation(() => createPlannedTask(dto)),
-        [runMutation]
-    );
-    const handleUpdateTask = useCallback(
-        (id: string, dto: UpdatePlannedTaskDto) => runMutation(() => updatePlannedTask(id, dto)),
-        [runMutation]
-    );
-    const handleCreateEvent = useCallback(
-        (dto: EventRequestDto) => runMutation(() => createEvent(dto)),
-        [runMutation]
-    );
-    const handleUpdateEvent = useCallback(
-        (id: string, dto: EventRequestDto) => runMutation(() => updateEvent(id, dto)),
-        [runMutation]
-    );
-    const handleCreateReminder = useCallback(
-        (dto: ReminderRequestDto) => runMutation(() => createReminder(dto)),
-        [runMutation]
-    );
-    const handleUpdateReminder = useCallback(
-        (id: string, dto: ReminderRequestDto) => runMutation(() => updateReminder(id, dto)),
-        [runMutation]
-    );
-    const handleDeleteItem = useCallback(
-        (item: AgendaItem) => {
-            if (item.kind === 'Task') runMutation(() => deletePlannedTask(item.data.id));
-            if (item.kind === 'Event') runMutation(() => deleteEvent(item.data.id));
-            if (item.kind === 'Reminder') runMutation(() => deleteReminder(item.data.id));
-        },
-        [runMutation]
+    const [calendarOpen, setCalendarOpen] = useState(false);
+
+    const agenda = useMemo(
+        () => buildDayAgenda(localItems, selectedDate),
+        [localItems, selectedDate]
     );
 
-    const heading = useMemo(
-        () => getPlansHeading(selectedDate, lang),
-        [selectedDate, lang]
+    const {timedItems, allDayItems} = useMemo(
+        () => splitDayItemsForTimeline(agenda.scheduledItems, agenda.unscheduledTasks),
+        [agenda.scheduledItems, agenda.unscheduledTasks]
     );
 
-    const {isEmpty, sliderItems, tasks} = useMemo(
-        () => buildDayAgenda(agendaItems, selectedDate),
-        [agendaItems, selectedDate]
-    );
+    const handleOpenCalendar = () => {
+        setCalendarOpen(true);
+        onOpenCalendar?.();
+    };
 
-    const [isCalendarOpen, setIsCalendarOpen] = useState(false);
-    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const handleAssistantPress = (date: Date, suggestedStart?: Date) => {
+        onOpenAssistant?.(date, suggestedStart);
+        onPressAssistant?.(date, suggestedStart);
+    };
+
+    const openCreateModal = (kind: AgendaItemKind = "task", startAt?: Date) => {
+        setActiveItem(null);
+        setModalKind(kind);
+        setModalMode("create");
+        if (startAt) {
+            setSelectedDate(startAt);
+        }
+        setModalVisible(true);
+    };
+
+    const handleSelectTimelineItem = (item: AgendaItem) => {
+        setActiveItem(item);
+        setModalMode("view");
+        setModalVisible(true);
+    };
+
+    const handleCreateTask = (dto: PlannedTaskRequestDto) => {
+        onCreateTask?.(dto);
+        if (items === undefined) {
+            const created: AgendaItem = {
+                kind: "Task",
+                data: {
+                    id: `local-task-${Date.now()}`,
+                    userId: "local-user",
+                    title: dto.title,
+                    description: dto.description,
+                    deadline: dto.deadline,
+                    estimatedDuration: dto.estimatedDuration,
+                    status: PlannedTaskStatus.Active,
+                    priority: dto.priority ?? TaskPriority.NotUrgentNotImportant,
+                    actualDuration: null,
+                    mood: null,
+                    iconCode: dto.iconCode,
+                    colorCode: dto.colorCode,
+                },
+            };
+            setLocalItems((prev) => [...prev, created]);
+        }
+        setModalVisible(false);
+    };
+
+    const handleUpdateTask = (id: string, dto: UpdatePlannedTaskDto) => {
+        onUpdateTask?.(id, dto);
+        if (items === undefined) {
+            setLocalItems((prev) =>
+                prev.map((entry) =>
+                    entry.kind === "Task" && entry.data.id === id
+                        ? {
+                            ...entry,
+                            data: {
+                                ...entry.data,
+                                ...dto,
+                                priority: dto.priority ?? entry.data.priority,
+                            },
+                        }
+                        : entry
+                )
+            );
+        }
+        setModalVisible(false);
+    };
+
+    const handleCompleteTask = (taskId: string, details: CompletionDetailsDto) => {
+        onCompleteTask?.(taskId, details);
+        if (items === undefined) {
+            setLocalItems((prev) =>
+                prev.map((entry) =>
+                    entry.kind === "Task" && entry.data.id === taskId
+                        ? {
+                            ...entry,
+                            data: {
+                                ...entry.data,
+                                status: PlannedTaskStatus.Completed,
+                                actualDuration: details.actualDuration,
+                                mood: details.mood,
+                            },
+                        }
+                        : entry
+                )
+            );
+        }
+    };
+
+    const handleCreateEvent = (dto: EventRequestDto) => {
+        onCreateEvent?.(dto);
+        if (items === undefined) {
+            const durationMs = dto.endAt
+                ? Math.max(0, new Date(dto.endAt).getTime() - new Date(dto.startAt).getTime())
+                : 0;
+            const totalMins = Math.round(durationMs / 60_000);
+            const durationSpan =
+                totalMins > 0
+                    ? `${String(Math.floor(totalMins / 60)).padStart(2, "0")}:${String(totalMins % 60).padStart(2, "0")}:00`
+                    : null;
+
+            const created: AgendaItem = {
+                kind: "Event",
+                data: {
+                    id: `local-event-${Date.now()}`,
+                    userId: "local-user",
+                    title: dto.title,
+                    startAt: dto.startAt,
+                    endAt: dto.endAt,
+                    duration: durationSpan,
+                    location: dto.location,
+                    description: dto.description,
+                    iconCode: dto.iconCode,
+                    colorCode: dto.colorCode,
+                },
+            };
+            setLocalItems((prev) => [...prev, created]);
+        }
+        setModalVisible(false);
+    };
+
+    const handleUpdateEvent = (id: string, dto: EventRequestDto) => {
+        onUpdateEvent?.(id, dto);
+        if (items === undefined) {
+            setLocalItems((prev) =>
+                prev.map((entry) =>
+                    entry.kind === "Event" && entry.data.id === id
+                        ? {...entry, data: {...entry.data, ...dto}}
+                        : entry
+                )
+            );
+        }
+        setModalVisible(false);
+    };
+
+    const handleCreateReminder = (dto: ReminderRequestDto) => {
+        onCreateReminder?.(dto);
+        if (items === undefined) {
+            const created: AgendaItem = {
+                kind: "Reminder",
+                data: {
+                    id: `local-reminder-${Date.now()}`,
+                    userId: "local-user",
+                    title: dto.title,
+                    description: dto.description,
+                    remindAt: dto.remindAt,
+                    iconCode: dto.iconCode,
+                    colorCode: dto.colorCode,
+                },
+            };
+            setLocalItems((prev) => [...prev, created]);
+        }
+        setModalVisible(false);
+    };
+
+    const handleUpdateReminder = (id: string, dto: ReminderRequestDto) => {
+        onUpdateReminder?.(id, dto);
+        if (items === undefined) {
+            setLocalItems((prev) =>
+                prev.map((entry) =>
+                    entry.kind === "Reminder" && entry.data.id === id
+                        ? {...entry, data: {...entry.data, ...dto}}
+                        : entry
+                )
+            );
+        }
+        setModalVisible(false);
+    };
+
+    const handleDeleteItem = (item: AgendaItem) => {
+        onDeleteItem?.(item);
+        if (items === undefined) {
+            setLocalItems((prev) => prev.filter((entry) => entry.data.id !== item.data.id));
+        }
+        setModalVisible(false);
+    };
 
     return (
-        <SafeAreaView style={styles.container}>
-            <WeekHeader selectedDate={selectedDate}
-                        onSelectedDate={setSelectedDate}
-                        lang={lang}
-                        onOpenCalendar={() => setIsCalendarOpen(true)}
-            />
-
-            {isEmpty ? (
-                <EmptyDayView
-                    onPressCreate={() => setIsCreateModalOpen(true)}
-                    onPressAssistant={onPressAssistant}
+        <View style={styles.container}>
+            <View style={styles.headerContainer}>
+                <WeekHeader
+                    selectedDate={selectedDate}
+                    onSelectedDate={setSelectedDate}
+                    onOpenCalendar={handleOpenCalendar}
                     lang={lang}
                 />
+
+                {!agenda.isEmpty && (
+                    <View style={styles.headerTitleWrapper}>
+                        <Text style={styles.headerTitle}>
+                            {getDayHeaderTitle(selectedDate, lang)}
+                        </Text>
+                    </View>
+                )}
+            </View>
+
+            {agenda.isEmpty ? (
+                <EmptyDayView
+                    lang={lang}
+                    onPressCreate={() => openCreateModal("task")}
+                    onPressAssistant={() => handleAssistantPress(selectedDate)}
+                />
             ) : (
-                <View>
-                    <ScrollView>
-                    </ScrollView>
-                </View>)}
+                <ScrollView
+                    style={styles.scrollView}
+                    contentContainerStyle={styles.scrollContent}
+                >
+                    <HighlightSlider
+                        items={agenda.sliderItems}
+                        lang={lang}
+                        onSelectItem={handleSelectTimelineItem}
+                    />
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => openCreateModal("task")}
+                        style={styles.addItemButton}
+                    >
+                        <Text style={styles.addItemButtonText}>
+                            {content.addItem[lang]}
+                        </Text>
+                    </Pressable>
+
+                    {timedItems.length > 0 && (
+                        <DayTimeline
+                            items={timedItems}
+                            lang={lang}
+                            onSelectItem={handleSelectTimelineItem}
+                            onCompleteTask={handleCompleteTask}
+                            onPressBreakSlot={(suggestedStart) =>
+                                openCreateModal("task", suggestedStart)
+                            }
+                        />
+                    )}
+
+                    {allDayItems.length > 0 && (
+                        <>
+                            {timedItems.length > 0 && (
+                                <View style={styles.unscheduledDivider}/>
+                            )}
+                            <DayTimeline
+                                items={allDayItems}
+                                lang={lang}
+                                onSelectItem={handleSelectTimelineItem}
+                                onCompleteTask={handleCompleteTask}
+                            />
+                        </>
+                    )}
+                </ScrollView>
+            )}
+
+            <CalendarModal
+                visible={calendarOpen}
+                value={selectedDate}
+                lang={lang}
+                onConfirm={(nextDate) => {
+                    setSelectedDate(nextDate);
+                    setCalendarOpen(false);
+                }}
+                onClose={() => setCalendarOpen(false)}
+            />
 
             <AgendaItemModalHost
-                visible={isCreateModalOpen}
-                mode="create"
-                defaultKind="task"
+                visible={modalVisible}
+                mode={modalMode}
                 selectedDate={selectedDate}
+                defaultKind={modalKind}
+                item={activeItem}
                 lang={lang}
-                onClose={() => setIsCreateModalOpen(false)}
+                onClose={() => setModalVisible(false)}
+                onSwitchToEdit={() => setModalMode("edit")}
                 onCreateTask={handleCreateTask}
                 onUpdateTask={handleUpdateTask}
                 onCreateEvent={handleCreateEvent}
                 onUpdateEvent={handleUpdateEvent}
                 onCreateReminder={handleCreateReminder}
                 onUpdateReminder={handleUpdateReminder}
-                onDeleteItem={handleDeleteItem}/>
-        </SafeAreaView>
+                onDeleteItem={handleDeleteItem}
+            />
+        </View>
     );
-
-}
+};
