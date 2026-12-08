@@ -22,8 +22,8 @@ public class Reminder
         Description = DomainValidators.ValidateDescription(description);
         RemindAt = DomainValidators.ValidateNotDefault(remindAt);
 
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
 
         Id = Guid.NewGuid();
         Touch();
@@ -40,9 +40,9 @@ public class Reminder
         Title = DomainValidators.ValidateTitle(title);
         Description = DomainValidators.ValidateDescription(description);
         RemindAt = DomainValidators.ValidateNotDefault(remindAt);
-
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
 
         Touch();
     }

@@ -32,8 +32,8 @@ public class Event
         Duration = CalculateDuration(StartAt, EndAt);
 
         Id = Guid.NewGuid();
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
 
         Touch();
     }
@@ -60,8 +60,9 @@ public class Event
         EndAt = ValidateEndAt(StartAt, endAt);
         Duration = CalculateDuration(StartAt, EndAt);
 
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
+
         Touch();
     }
 

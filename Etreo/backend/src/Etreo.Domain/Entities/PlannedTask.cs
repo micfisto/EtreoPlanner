@@ -35,8 +35,8 @@ public class PlannedTask
         Deadline = deadline;
         Priority = priority ?? Priority.NotUrgentImportant;
         CreatedAt = DateTime.UtcNow;
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
 
         Touch();
     }
@@ -97,8 +97,8 @@ public class PlannedTask
 
         Deadline = deadline;
         Priority = priority ?? Priority.NotUrgentImportant;
-        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.CodeRegex);
-        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.CodeRegex);
+        IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
+        ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);
 
         Touch();
     }
