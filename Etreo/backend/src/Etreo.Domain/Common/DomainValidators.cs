@@ -62,16 +62,16 @@ internal static class DomainValidators
         return startAt;
     }
     
-    public static string? ValidateCode(string? code, Regex regex)
+    public static string? ValidateCode(string? code, Regex regex, int maxLength, int? minLength = null)
     {
+        code = code?.Trim().ToLowerInvariant();
+
         if (!string.IsNullOrWhiteSpace(code))
         {
-            code = code.Trim().ToLowerInvariant();
-
-            if (code.Length < GeneralConstants.MinCodeLength)
+            if (minLength!= null && code.Length < minLength)
                 throw new DomainException(GeneralErrors.CodeTooShort);
 
-            if (code.Length > GeneralConstants.MaxCodeLength)
+            if (code.Length > maxLength)
                 throw new DomainException(GeneralErrors.CodeTooLong);
 
             if (!regex.IsMatch(code))
