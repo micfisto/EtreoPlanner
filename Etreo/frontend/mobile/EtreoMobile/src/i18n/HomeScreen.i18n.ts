@@ -97,5 +97,17 @@ export const homeScreen = {
     emptyDayAssistantButton: {
         ru: "Помощь ассистента",
         en: "Assistant help"
+    },
+    timeLabel:{
+        ru: "Время",
+        en: "Time"
+    },
+    placeLabel:{
+        ru: "Место",
+        en: "Place"
+    },
+    addItem:{
+        ru: "+ Добавить элемент",
+        en: "+ Add item"
     }
 } as const;

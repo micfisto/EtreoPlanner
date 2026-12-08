@@ -1,32 +1,32 @@
-import React, { forwardRef, useImperativeHandle, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
-import { PlannedTaskStatus, TaskPriority } from "../../../dto/Enums";
+import React, {forwardRef, useImperativeHandle, useState} from "react";
+import {Pressable, Text, TextInput, View} from "react-native";
+import {PlannedTaskStatus, TaskPriority} from "../../../dto/Enums";
 import {
     PlannedTaskRequestDto,
     PlannedTaskResponseDto,
     UpdatePlannedTaskDto,
 } from "../../../dto/PlannedTask.dto";
-import { AgendaItemModal } from "../../../i18n/AgendaItemModal.i18n";
-import { Lang } from "../../../i18n/i18n";
-import { AddAgendaItemModalStyles } from "../../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
-import { AgendaModalMode } from "../AgendaItemModalHost";
-import { FieldErrorTooltip } from "../../components/FieldErrorTooltip";
+import {AgendaItemModal as content} from "../../../i18n/AgendaItemModal.i18n";
+import {Lang} from "../../../i18n/i18n";
+import {AddAgendaItemModalStyles as styles} from "../../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
+import {AgendaModalMode} from "../AgendaItemModalHost";
+import {FieldErrorTooltip} from "../../components/FieldErrorTooltip";
 import {
     PlannedTaskFormErrors,
     PlannedTaskFormValues,
     validatePlannedTask,
 } from "../../../utils/validation/agendaValidation";
-import { parseTimeSpanToMinutes } from "../../../utils/agendaHelpers";
+import {parseTimeSpanToMinutes} from "../../../utils/agendaHelpers";
 import TaskDefaultIcon from "../../../../assets/icons/task-default.svg";
 import DescriptionIcon from "../../../../assets/icons/description.svg";
 import Hourglass from "../../../../assets/icons/hourglass.svg";
 import Hours from "../../../../assets/icons/hours.svg";
-import { colors } from "../../../styles/global";
+import {colors} from "../../../styles/global";
 import {
     DateTimePickerModal,
     DurationPickerModal,
     formatDateTimeLabel,
-} from '../../components/CustomAgendaPickers'
+} from "../../components/CustomAgendaPickers";
 
 export interface AgendaFormHandle {
     submit: () => void;
@@ -43,10 +43,10 @@ export interface TaskModalProps {
 }
 
 const PRIORITY_META: { value: TaskPriority; color: string }[] = [
-    { value: TaskPriority.UrgentImportant, color: colors.red },
-    { value: TaskPriority.UrgentNotImportant, color: colors.orange },
-    { value: TaskPriority.NotUrgentImportant, color: colors.green },
-    { value: TaskPriority.NotUrgentNotImportant, color: colors.violet },
+    {value: TaskPriority.UrgentImportant, color: colors.red},
+    {value: TaskPriority.UrgentNotImportant, color: colors.orange},
+    {value: TaskPriority.NotUrgentImportant, color: colors.green},
+    {value: TaskPriority.NotUrgentNotImportant, color: colors.violet},
 ];
 
 function textLinesFromHeight(height: number): number {
@@ -61,15 +61,16 @@ function formatMinutesToTimeSpan(totalMinutes: number): string {
 }
 
 export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
-    ({ mode, selectedDate, task, lang, onClose, onCreate, onUpdate }, ref) => {
-        const styles = AddAgendaItemModalStyles;
-        const content = AgendaItemModal;
+    ({mode, selectedDate, task, lang, onClose, onCreate, onUpdate}, ref) => {
         const isReadOnly = mode === "view";
 
         const [title, setTitle] = useState(task?.title ?? "");
         const [description, setDescription] = useState(task?.description ?? "");
         const [isMultilineDesc, setIsMultilineDesc] = useState(false);
 
+        const [hasDeadline, setHasDeadline] = useState<boolean>(() =>
+            mode === "create" ? false : Boolean(task?.deadline)
+        );
         const [deadlineDate, setDeadlineDate] = useState<Date>(() =>
             task?.deadline ? new Date(task.deadline) : new Date(selectedDate)
         );
@@ -87,7 +88,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         const clearFieldError = (field: keyof PlannedTaskFormErrors) => {
             setErrors((prev) => {
                 if (!prev[field]) return prev;
-                const next = { ...prev };
+                const next = {...prev};
                 delete next[field];
                 return next;
             });
@@ -112,11 +113,12 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
             submit: () => {
                 const estimatedDuration =
                     totalMinutes > 0 ? formatMinutesToTimeSpan(totalMinutes) : null;
+                const deadlineIso = hasDeadline ? deadlineDate.toISOString() : null;
 
                 const values: PlannedTaskFormValues = {
                     title,
                     description,
-                    deadline: deadlineDate.toISOString(),
+                    deadline: deadlineIso,
                     estimatedDuration,
                     iconCode: task?.iconCode ?? null,
                     colorCode: task?.colorCode ?? null,
@@ -132,7 +134,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                 const dto = {
                     title: title.trim(),
                     description: description.trim() || null,
-                    deadline: deadlineDate.toISOString(),
+                    deadline: deadlineIso,
                     estimatedDuration,
                     priority,
                     iconCode: task?.iconCode ?? null,
@@ -153,7 +155,9 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                 ? lang === "ru"
                     ? `${Math.floor(totalMinutes / 60)} ч ${totalMinutes % 60} мин`
                     : `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
-                : "";
+                : lang === "ru"
+                    ? "неизвестно"
+                    : "unknown";
 
         return (
             <View style={styles.itemProperties}>
@@ -165,7 +169,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     style={[
                         styles.inputWrapper,
                         errors.title ? styles.inputError : null,
-                        errors.title ? { zIndex: 20, elevation: 20 } : null,
+                        errors.title ? {zIndex: 20, elevation: 20} : null,
                     ]}
                 >
                     <TextInput
@@ -182,49 +186,87 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     />
                     <View style={styles.iconsWrapper}>
                         <Pressable>
-                            <TaskDefaultIcon color={colors.beige} height={14} width={14} />
+                            <TaskDefaultIcon color={colors.beige} height={14} width={14}/>
                         </Pressable>
-                        <Pressable style={styles.itemColor} />
+                        <Pressable style={styles.itemColor}/>
                     </View>
-                    <FieldErrorTooltip message={errors.title} />
+                    <FieldErrorTooltip message={errors.title}/>
                 </View>
 
-                <View style={{ position: "relative" }}>
-                    <Pressable
-                        style={styles.rowWrapper}
-                        onPress={() => !isReadOnly && setIsDeadlineModalOpen(true)}
-                    >
-                        <Hours color={colors.beige} height={14} width={14} />
-                        <Text style={styles.rowText}>
-                            {content.fields.deadline[lang]}: {formatDateTimeLabel(deadlineDate)}
-                        </Text>
-                    </Pressable>
-                    <FieldErrorTooltip message={errors.deadline} />
+                <View style={{position: "relative"}}>
+                    <View style={[styles.rowWrapper, {justifyContent: "space-between"}]}>
+                        <Pressable
+                            style={[styles.rowWrapper, {flex: 1}]}
+                            onPress={() => {
+                                if (isReadOnly) return;
+                                if (!hasDeadline) {
+                                    setHasDeadline(true);
+                                }
+                                setIsDeadlineModalOpen(true);
+                            }}
+                        >
+                            <Hours color={colors.beige} height={14} width={14}/>
+                            <Text style={[styles.rowText, {textTransform: 'lowercase'}]}>
+                                {content.fields.deadline[lang]}:{" "}
+                                {hasDeadline ? formatDateTimeLabel(deadlineDate) : content.noDeadlineText[lang]}
+                            </Text>
+                        </Pressable>
+
+                        {!isReadOnly && (
+                            <Pressable
+                                accessibilityRole="switch"
+                                accessibilityState={{checked: hasDeadline}}
+                                onPress={() => {
+                                    setHasDeadline((prev) => {
+                                        const next = !prev;
+                                        if (!next) {
+                                            setIsDeadlineModalOpen(false);
+                                            clearFieldError("deadline");
+                                        }
+                                        return next;
+                                    });
+                                }}
+                                style={[
+                                    styles.switchTrack,
+                                    hasDeadline && styles.switchTrackActive,
+                                ]}
+                            >
+                                <View
+                                    style={[
+                                        styles.switchThumb,
+                                        hasDeadline && styles.switchThumbActive,
+                                    ]}
+                                />
+                            </Pressable>
+                        )}
+                    </View>
+                    <FieldErrorTooltip message={errors.deadline}/>
                 </View>
 
                 <DateTimePickerModal
-                    visible={isDeadlineModalOpen && !isReadOnly}
+                    visible={isDeadlineModalOpen && hasDeadline && !isReadOnly}
                     value={deadlineDate}
                     lang={lang}
                     onConfirm={(next) => {
                         setDeadlineDate(next);
+                        setHasDeadline(true);
                         clearFieldError("deadline");
                         setIsDeadlineModalOpen(false);
                     }}
                     onClose={() => setIsDeadlineModalOpen(false)}
                 />
 
-                <View style={{ position: "relative" }}>
+                <View style={{position: "relative"}}>
                     <Pressable
                         style={styles.rowWrapper}
                         onPress={() => !isReadOnly && setIsDurationModalOpen(true)}
                     >
-                        <Hourglass color={colors.beige} height={14} width={14} />
+                        <Hourglass color={colors.beige} height={14} width={14}/>
                         <Text style={styles.rowText}>
-                            {content.fields.estimatedDuration[lang]} {durationLabel}
+                            {content.fields.estimatedDuration[lang]} {"~"} {durationLabel}
                         </Text>
                     </Pressable>
-                    <FieldErrorTooltip message={errors.estimatedDuration} />
+                    <FieldErrorTooltip message={errors.estimatedDuration}/>
                 </View>
 
                 <DurationPickerModal
@@ -246,7 +288,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     <View
                         style={[
                             styles.itemColor,
-                            { backgroundColor: selectedPriorityMeta.color },
+                            {backgroundColor: selectedPriorityMeta.color},
                         ]}
                     />
                     <Text style={styles.rowText}>
@@ -268,15 +310,15 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                                     }}
                                 >
                                     <View style={[styles.radioOuter, active && styles.radioOuterActive]}>
-                                        {active && <View style={styles.radioInner} />}
+                                        {active && <View style={styles.radioInner}/>}
                                     </View>
-                                    <Text style={[styles.rowText, { flex: 1 }]}>
+                                    <Text style={[styles.rowText, {flex: 1}]}>
                                         {option.label}
                                     </Text>
                                     <View
                                         style={[
                                             styles.priorityDot,
-                                            { backgroundColor: option.color },
+                                            {backgroundColor: option.color},
                                         ]}
                                     />
                                 </Pressable>
@@ -290,10 +332,10 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                         styles.inputWrapper,
                         isMultilineDesc && styles.inputWrapperMultiline,
                         errors.description ? styles.inputError : null,
-                        errors.description ? { zIndex: 20, elevation: 20 } : null,
+                        errors.description ? {zIndex: 20, elevation: 20} : null,
                     ]}
                 >
-                    <DescriptionIcon color={colors.beige} height={14} width={14} />
+                    <DescriptionIcon color={colors.beige} height={14} width={14}/>
                     <TextInput
                         key="item-description"
                         editable={!isReadOnly}
@@ -310,11 +352,13 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                         }}
                         onContentSizeChange={(e) => {
                             const lineCount = textLinesFromHeight(e.nativeEvent.contentSize.height);
-                            setIsMultilineDesc(lineCount >= 4 || description.split("\n").length >= 4);
+                            setIsMultilineDesc(
+                                lineCount >= 4 || description.split("\n").length >= 4
+                            );
                         }}
                         style={[styles.input, isMultilineDesc && styles.inputMultiline]}
                     />
-                    <FieldErrorTooltip message={errors.description} />
+                    <FieldErrorTooltip message={errors.description}/>
                 </View>
             </View>
         );

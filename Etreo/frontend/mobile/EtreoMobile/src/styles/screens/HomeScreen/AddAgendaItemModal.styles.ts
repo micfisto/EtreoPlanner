@@ -13,13 +13,12 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
     modalCard: {
         backgroundColor: colors.cream,
         borderRadius: 20,
-        maxWidth: 320,
-        width: "100%",
-        maxHeight: 516,
-        paddingHorizontal: 25,
-        paddingVertical: 20,
+        width: 320,
+        paddingHorizontal: 20,
+        paddingVertical: 25,
         alignItems: "center",
         justifyContent: "center",
+        flexDirection: "column",
         gap: 15
     },
     title: {
@@ -96,17 +95,18 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
     },
 
     itemProperties: {
-        maxWidth: 320,
         width: '100%',
-        gap: 15
+        gap: 15,
     },
     status: {
         color: colors.beige,
         fontFamily: typography.geologicaRegular,
-        fontSize: 10,
-        lineHeight: 12
+        fontSize: 12,
+        lineHeight: 12,
+        alignSelf: 'center'
     },
     inputWrapper: {
+        width: '100%',
         display: 'flex',
         flexDirection: 'row',
         position: 'relative',
@@ -146,6 +146,8 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         flexDirection: 'row'
     },
     rowWrapper: {
+        maxWidth: 320,
+        width: '100%',
         gap: 5,
         display: 'flex',
         flexDirection: 'row',
@@ -158,7 +160,30 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         color: colors.greyMain
     },
 
+    dateWrapper: {
+        maxWidth: 320,
+        width: '100%',
+        gap: 20,
+        display: 'flex',
+        flexDirection: 'row',
+        justifyContent: 'center',
+        alignItems: "center",
+    },
+
+    inputDateWrapper: {
+        justifyContent: 'center',
+        flexDirection: 'column',
+    },
+
+    dateText: {
+        fontFamily: typography.geologicaRegular,
+        textTransform: 'uppercase',
+        color: colors.greyMain,
+    },
+
     inputWrapperMultiline: {
+        maxWidth: 320,
+        width: '100%',
         borderRadius: 10,
         minHeight: 38,
         maxHeight: 110,
@@ -206,8 +231,8 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         borderRadius: 999,
     },
     switchTrack: {
-        width: 40,
-        height: 22,
+        width: 36,
+        height: 18,
         borderRadius: 999,
         padding: 2,
         justifyContent: "center",
@@ -217,8 +242,8 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         backgroundColor: colors.greyMain,
     },
     switchThumb: {
-        width: 18,
-        height: 18,
+        width: 14,
+        height: 14,
         borderRadius: 999,
         backgroundColor: colors.cream,
     },

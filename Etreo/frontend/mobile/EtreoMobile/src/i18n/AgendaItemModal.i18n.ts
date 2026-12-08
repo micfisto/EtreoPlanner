@@ -43,4 +43,5 @@ export const AgendaItemModal = {
         edit: { ru: "Редактировать", en: "Edit" },
         delete: { ru: "Удалить", en: "Delete" },
     },
+    noDeadlineText: { ru: "Без дедлайна", en: "No deadline"}
 };
