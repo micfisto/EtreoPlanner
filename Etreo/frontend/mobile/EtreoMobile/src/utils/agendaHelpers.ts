@@ -2,8 +2,8 @@ import { AgendaItem } from '../dto/AgendaItem';
 import { IsoDateString, PlannedTaskStatus, TaskPriority, TimeSpanString } from '../dto/Enums';
 import { EventResponseDto } from '../dto/Event.dto';
 import { PlannedTaskResponseDto } from '../dto/PlannedTask.dto';
-import { homeScreen } from "../i18n/HomeScreen.i18n";
-import {Lang} from "../i18n/i18n";
+import { homeScreen } from '../i18n/HomeScreen.i18n';
+import { Lang } from '../i18n/i18n';
 
 export type HighlightCardItem =
     | { kind: 'Event'; data: EventResponseDto }
@@ -47,14 +47,51 @@ export function formatTimeHHMM(isoDate: IsoDateString, lang: Lang): string {
     return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
+export function isAllDayAgendaItem(item: AgendaItem): boolean {
+    if (item.kind === 'Task') {
+        return !item.data.deadline;
+    }
+    if (item.kind === 'Event') {
+        return !item.data.endAt;
+    }
+    return false;
+}
+
+export function splitDayItemsForTimeline(
+    scheduledItems: AgendaItem[],
+    unscheduledTasks: PlannedTaskResponseDto[]
+): {
+    timedItems: AgendaItem[];
+    allDayItems: AgendaItem[];
+} {
+    const timedItems: AgendaItem[] = [];
+    const allDayItems: AgendaItem[] = [];
+
+    for (const item of scheduledItems) {
+        if (isAllDayAgendaItem(item)) {
+            allDayItems.push(item);
+        } else {
+            timedItems.push(item);
+        }
+    }
+
+    for (const task of unscheduledTasks) {
+        allDayItems.push({ kind: 'Task', data: task });
+    }
+
+    return { timedItems, allDayItems };
+}
+
 export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
-   if (!Array.isArray(items)){
-       return {
-           isEmpty: true,
-           sliderItems:[],
-           tasks:[]
-       };
-   }
+    if (!Array.isArray(items)) {
+        return {
+            isEmpty: true,
+            sliderItems: [] as HighlightCardItem[],
+            scheduledItems: [] as AgendaItem[],
+            unscheduledTasks: [] as PlannedTaskResponseDto[],
+            tasks: [] as PlannedTaskResponseDto[],
+        };
+    }
 
     const dayItems = items.filter((item) => {
         switch (item.kind) {
@@ -67,6 +104,15 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
         }
     });
 
+    const unscheduledTasks = isSameCalendarDay(selectedDate, new Date())
+        ? items
+            .filter(
+                (item): item is Extract<AgendaItem, { kind: 'Task' }> =>
+                    item.kind === 'Task' && !item.data.deadline
+            )
+            .map((item) => item.data)
+        : [];
+
     const events = dayItems.filter(
         (item): item is Extract<AgendaItem, { kind: 'Event' }> => item.kind === 'Event'
     );
@@ -75,10 +121,14 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
     );
 
     const veryHighTasks = tasks.filter(
-        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === TaskPriority.UrgentImportant
+        (task) =>
+            task.data.status === PlannedTaskStatus.Active &&
+            task.data.priority === TaskPriority.UrgentImportant
     );
     const highTasks = tasks.filter(
-        (task) => task.data.status === PlannedTaskStatus.Active && task.data.priority === TaskPriority.NotUrgentImportant
+        (task) =>
+            task.data.status === PlannedTaskStatus.Active &&
+            task.data.priority === TaskPriority.NotUrgentImportant
     );
 
     let sliderItems: HighlightCardItem[] = [];
@@ -92,21 +142,19 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
     }
 
     return {
-        isEmpty: dayItems.length === 0,
+        isEmpty: dayItems.length === 0 && unscheduledTasks.length === 0,
         sliderItems,
+        scheduledItems: dayItems,
+        unscheduledTasks,
         tasks: tasks.map((task) => task.data),
     };
 }
 
 export function getIsoWeekNumber(date: Date): number {
     const utcDate = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-
     const dayNum = utcDate.getUTCDay() || 7;
-
     utcDate.setUTCDate(utcDate.getUTCDate() + 4 - dayNum);
-
     const yearStart = new Date(Date.UTC(utcDate.getUTCFullYear(), 0, 1));
     const diffDays = Math.floor((utcDate.getTime() - yearStart.getTime()) / 86_400_000) + 1;
-
     return Math.ceil(diffDays / 7);
 }
