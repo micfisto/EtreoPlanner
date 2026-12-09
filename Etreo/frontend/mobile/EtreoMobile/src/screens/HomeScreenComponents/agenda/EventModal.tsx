@@ -1,4 +1,4 @@
-import React, {forwardRef, useImperativeHandle, useState} from "react";
+import React, {forwardRef, useEffect, useImperativeHandle, useState} from "react";
 import {Pressable, Text, TextInput, View} from "react-native";
 import {EventTimeStatus} from "../../../dto/Enums";
 import {EventRequestDto, EventResponseDto} from "../../../dto/Event.dto";
@@ -7,7 +7,12 @@ import {Lang} from "../../../i18n/i18n";
 import {AddAgendaItemModalStyles} from "../../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
 import {AgendaModalMode} from "../AgendaItemModalHost";
 import {colors, typography} from "../../../styles/global";
-import EventDefaultIcon from "../../../../assets/icons/event-default.svg";
+import {resolveAgendaIcon} from "../../../utils/agendaIcons";
+import {
+    AgendaPickerKind,
+    ColorPickerPanel,
+    IconPickerPanel,
+} from "./AgendaPickers";
 import Hours from "../../../../assets/icons/hours.svg";
 import Location from "../../../../assets/icons/location.svg";
 import DescriptionIcon from "../../../../assets/icons/description.svg";
@@ -20,11 +25,14 @@ import {
     validateEvent,
 } from "../../../utils/validation/agendaValidation";
 import {DateTimePickerModal} from "../../components/CustomAgendaPickers";
+import {isSameCalendarDay, parseTimeSpanToMinutes} from "../../../utils/agendaHelpers";
 
 const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function getEventTimeStatus(
     startAtIso?: string | null,
+    endAtIso?: string | null,
+    duration?: string | null,
     now: Date = new Date()
 ): EventTimeStatus {
     if (!startAtIso) return EventTimeStatus.Later;
@@ -32,8 +40,35 @@ export function getEventTimeStatus(
     const startMs = new Date(startAtIso).getTime();
     if (Number.isNaN(startMs)) return EventTimeStatus.Later;
 
-    const diffMs = startMs - now.getTime();
-    if (diffMs < 0) return EventTimeStatus.Past;
+    const startDate = new Date(startMs);
+    const nowMs = now.getTime();
+
+    let endDate: Date | null = null;
+    if (endAtIso) {
+        const parsedEnd = new Date(endAtIso);
+        if (!Number.isNaN(parsedEnd.getTime())) endDate = parsedEnd;
+    }
+    if (!endDate && duration) {
+        const durationMinutes = parseTimeSpanToMinutes(duration);
+        if (durationMinutes !== null && durationMinutes > 0) {
+            endDate = new Date(startMs + durationMinutes * 60_000);
+        }
+    }
+
+    if (endDate) {
+        const endMs = endDate.getTime();
+        if (nowMs > endMs) return EventTimeStatus.Past;
+        if (nowMs >= startMs) return EventTimeStatus.InProgress;
+    } else {
+        if (isSameCalendarDay(startDate, now)) return EventTimeStatus.InProgress;
+        if (startMs < nowMs) {
+            const startDay = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+            const nowDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (startDay.getTime() < nowDay.getTime()) return EventTimeStatus.Past;
+        }
+    }
+
+    const diffMs = startMs - nowMs;
     if (diffMs <= ONE_WEEK_MS) return EventTimeStatus.Upcoming;
     return EventTimeStatus.Later;
 }
@@ -101,6 +136,24 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
         const [editingSlot, setEditingSlot] = useState<"start" | "end" | null>(null);
         const [errors, setErrors] = useState<EventFormErrors>({});
 
+        const [iconCode, setIconCode] = useState<string>(
+            event?.iconCode ?? "event-default"
+        );
+        const [colorCode, setColorCode] = useState<string>(
+            event?.colorCode ?? colors.beige
+        );
+        const [openPicker, setOpenPicker] = useState<AgendaPickerKind | null>(null);
+
+        const TitleIcon = resolveAgendaIcon(iconCode, "Event");
+
+        useEffect(() => {
+            if (mode !== "create") return;
+            const nextStart = new Date(selectedDate);
+            const nextEnd = new Date(nextStart.getTime() + 60 * 60 * 1000);
+            setStartDate((prev) => (prev.getTime() === nextStart.getTime() ? prev : nextStart));
+            setEndDate((prev) => (prev.getTime() === nextEnd.getTime() ? prev : nextEnd));
+        }, [selectedDate, mode]);
+
         const clearFieldError = (field: keyof EventFormErrors) => {
             setErrors((prev) => {
                 if (!prev[field]) return prev;
@@ -110,7 +163,7 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
             });
         };
 
-        const status = getEventTimeStatus(event?.startAt);
+        const status = getEventTimeStatus(event?.startAt, event?.endAt, event?.duration);
 
         useImperativeHandle(ref, () => ({
             submit: () => {
@@ -122,8 +175,8 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                     endAt: resolvedEndAt,
                     location,
                     description,
-                    iconCode: event?.iconCode ?? null,
-                    colorCode: event?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 const nextErrors = validateEvent(values, lang);
@@ -146,8 +199,8 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                     endAt: resolvedEndAt,
                     location: location.trim() || null,
                     description: description.trim() || null,
-                    iconCode: event?.iconCode ?? null,
-                    colorCode: event?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 if (mode === "edit" && event) {
@@ -189,30 +242,80 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
 
                 <View
                     style={[
-                        styles.inputWrapper,
-                        errors.title ? styles.inputError : null,
-                        errors.title ? {zIndex: 20, elevation: 20} : null,
+                        styles.titleFieldWrap,
+                        openPicker !== null && !isReadOnly
+                            ? {zIndex: 60, elevation: 60}
+                            : null,
                     ]}
                 >
-                    <TextInput
-                        key="item-title"
-                        editable={!isReadOnly}
-                        placeholder={content.fields.title[lang]}
-                        placeholderTextColor={colors.beige}
-                        value={title}
-                        onChangeText={(val) => {
-                            setTitle(val);
-                            clearFieldError("title");
-                        }}
-                        style={styles.input}
-                    />
-                    <View style={styles.iconsWrapper}>
-                        <Pressable>
-                            <EventDefaultIcon color={colors.beige} height={14} width={14}/>
-                        </Pressable>
-                        <Pressable style={styles.itemColor}/>
+                    <View
+                        style={[
+                            styles.inputWrapper,
+                            errors.title ? styles.inputError : null,
+                            errors.title ? {zIndex: 20, elevation: 20} : null,
+                        ]}
+                    >
+                        <TextInput
+                            key="item-title"
+                            editable={!isReadOnly}
+                            placeholder={content.fields.title[lang]}
+                            placeholderTextColor={colors.beige}
+                            value={title}
+                            onChangeText={(val) => {
+                                setTitle(val);
+                                clearFieldError("title");
+                            }}
+                            style={styles.input}
+                        />
+                        <View style={styles.iconsWrapper}>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "icon" ? null : "icon"
+                                    )
+                                }
+                            >
+                                <TitleIcon color={colors.beige} height={14} width={14}/>
+                            </Pressable>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "color" ? null : "color"
+                                    )
+                                }
+                                style={[
+                                    styles.itemColor,
+                                    {backgroundColor: colorCode},
+                                ]}
+                            />
+                        </View>
+                        <FieldErrorTooltip message={errors.title}/>
                     </View>
-                    <FieldErrorTooltip message={errors.title}/>
+
+                    {openPicker === "color" && !isReadOnly && (
+                        <ColorPickerPanel
+                            value={colorCode}
+                            onSelect={(nextColor) => {
+                                setColorCode(nextColor);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
+                    {openPicker === "icon" && !isReadOnly && (
+                        <IconPickerPanel
+                            value={iconCode}
+                            onSelect={(nextIcon) => {
+                                setIconCode(nextIcon);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
                 </View>
 
                 <Pressable
@@ -355,6 +458,13 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                     />
                     <FieldErrorTooltip message={errors.description}/>
                 </View>
+
+                {openPicker !== null && !isReadOnly && (
+                    <Pressable
+                        style={styles.pickerBackdrop}
+                        onPress={() => setOpenPicker(null)}
+                    />
+                )}
             </View>
         );
     }

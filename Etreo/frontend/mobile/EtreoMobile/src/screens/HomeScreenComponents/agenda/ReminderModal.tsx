@@ -1,4 +1,4 @@
-import React, { forwardRef, useImperativeHandle, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { ReminderRequestDto, ReminderResponseDto } from "../../../dto/Reminder.dto";
 import { AgendaItemModal } from "../../../i18n/AgendaItemModal.i18n";
@@ -6,7 +6,12 @@ import { Lang } from "../../../i18n/i18n";
 import { AddAgendaItemModalStyles } from "../../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
 import { AgendaModalMode } from "../AgendaItemModalHost";
 import { colors } from "../../../styles/global";
-import ReminderDefaultIcon from "../../../../assets/icons/reminder-default.svg";
+import { resolveAgendaIcon } from "../../../utils/agendaIcons";
+import {
+    AgendaPickerKind,
+    ColorPickerPanel,
+    IconPickerPanel,
+} from "./AgendaPickers";
 import Hours from "../../../../assets/icons/hours.svg";
 import DescriptionIcon from "../../../../assets/icons/description.svg";
 import { AgendaFormHandle } from "./TaskModal";
@@ -49,6 +54,22 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
         const [isPickerModalOpen, setIsPickerModalOpen] = useState(false);
         const [errors, setErrors] = useState<ReminderFormErrors>({});
 
+        const [iconCode, setIconCode] = useState<string>(
+            reminder?.iconCode ?? "reminder-default"
+        );
+        const [colorCode, setColorCode] = useState<string>(
+            reminder?.colorCode ?? colors.beige
+        );
+        const [openPicker, setOpenPicker] = useState<AgendaPickerKind | null>(null);
+
+        const TitleIcon = resolveAgendaIcon(iconCode, "Reminder");
+
+        useEffect(() => {
+            if (mode !== "create") return;
+            const next = new Date(selectedDate);
+            setRemindDate((prev) => (prev.getTime() === next.getTime() ? prev : next));
+        }, [selectedDate, mode]);
+
         const clearFieldError = (field: keyof ReminderFormErrors) => {
             setErrors((prev) => {
                 if (!prev[field]) return prev;
@@ -64,8 +85,8 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
                     title,
                     description,
                     remindAt: remindDate.toISOString(),
-                    iconCode: reminder?.iconCode ?? null,
-                    colorCode: reminder?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 const nextErrors = validateReminder(values, lang);
@@ -79,8 +100,8 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
                     title: title.trim(),
                     description: description.trim() || null,
                     remindAt: remindDate.toISOString(),
-                    iconCode: reminder?.iconCode ?? null,
-                    colorCode: reminder?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 if (mode === "edit" && reminder) {
@@ -96,30 +117,80 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
             <View style={styles.itemProperties}>
                 <View
                     style={[
-                        styles.inputWrapper,
-                        errors.title ? styles.inputError : null,
-                        errors.title ? { zIndex: 20, elevation: 20 } : null,
+                        styles.titleFieldWrap,
+                        openPicker !== null && !isReadOnly
+                            ? { zIndex: 60, elevation: 60 }
+                            : null,
                     ]}
                 >
-                    <TextInput
-                        key="item-title"
-                        editable={!isReadOnly}
-                        placeholder={content.fields.title[lang]}
-                        placeholderTextColor={colors.beige}
-                        value={title}
-                        onChangeText={(val) => {
-                            setTitle(val);
-                            clearFieldError("title");
-                        }}
-                        style={styles.input}
-                    />
-                    <View style={styles.iconsWrapper}>
-                        <Pressable>
-                            <ReminderDefaultIcon color={colors.beige} height={14} width={14} />
-                        </Pressable>
-                        <Pressable style={styles.itemColor} />
+                    <View
+                        style={[
+                            styles.inputWrapper,
+                            errors.title ? styles.inputError : null,
+                            errors.title ? { zIndex: 20, elevation: 20 } : null,
+                        ]}
+                    >
+                        <TextInput
+                            key="item-title"
+                            editable={!isReadOnly}
+                            placeholder={content.fields.title[lang]}
+                            placeholderTextColor={colors.beige}
+                            value={title}
+                            onChangeText={(val) => {
+                                setTitle(val);
+                                clearFieldError("title");
+                            }}
+                            style={styles.input}
+                        />
+                        <View style={styles.iconsWrapper}>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "icon" ? null : "icon"
+                                    )
+                                }
+                            >
+                                <TitleIcon color={colors.beige} height={14} width={14} />
+                            </Pressable>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "color" ? null : "color"
+                                    )
+                                }
+                                style={[
+                                    styles.itemColor,
+                                    { backgroundColor: colorCode },
+                                ]}
+                            />
+                        </View>
+                        <FieldErrorTooltip message={errors.title} />
                     </View>
-                    <FieldErrorTooltip message={errors.title} />
+
+                    {openPicker === "color" && !isReadOnly && (
+                        <ColorPickerPanel
+                            value={colorCode}
+                            onSelect={(nextColor) => {
+                                setColorCode(nextColor);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
+                    {openPicker === "icon" && !isReadOnly && (
+                        <IconPickerPanel
+                            value={iconCode}
+                            onSelect={(nextIcon) => {
+                                setIconCode(nextIcon);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
                 </View>
 
                 <View style={{ position: "relative" }}>
@@ -180,6 +251,13 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
                     />
                     <FieldErrorTooltip message={errors.description} />
                 </View>
+
+                {openPicker !== null && !isReadOnly && (
+                    <Pressable
+                        style={styles.pickerBackdrop}
+                        onPress={() => setOpenPicker(null)}
+                    />
+                )}
             </View>
         );
     }

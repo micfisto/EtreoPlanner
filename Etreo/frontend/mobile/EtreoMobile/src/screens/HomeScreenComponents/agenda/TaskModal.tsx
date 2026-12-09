@@ -1,4 +1,4 @@
-import React, {forwardRef, useImperativeHandle, useState} from "react";
+import React, {forwardRef, useEffect, useImperativeHandle, useState} from "react";
 import {Pressable, Text, TextInput, View} from "react-native";
 import {PlannedTaskStatus, TaskPriority} from "../../../dto/Enums";
 import {
@@ -16,12 +16,21 @@ import {
     PlannedTaskFormValues,
     validatePlannedTask,
 } from "../../../utils/validation/agendaValidation";
-import {parseTimeSpanToMinutes} from "../../../utils/agendaHelpers";
-import TaskDefaultIcon from "../../../../assets/icons/task-default.svg";
-import DescriptionIcon from "../../../../assets/icons/description.svg";
+import {
+    formatShortHm,
+    parseTimeSpanToMinutes,
+} from "../../../utils/agendaHelpers";
+import Description from "../../../../assets/icons/description.svg";
 import Hourglass from "../../../../assets/icons/hourglass.svg";
 import Hours from "../../../../assets/icons/hours.svg";
+import Bolt from "../../../../assets/icons/bolt.svg";
 import {colors} from "../../../styles/global";
+import {resolveAgendaIcon} from "../../../utils/agendaIcons";
+import {
+    AgendaPickerKind,
+    ColorPickerPanel,
+    IconPickerPanel,
+} from "./AgendaPickers";
 import {
     DateTimePickerModal,
     DurationPickerModal,
@@ -76,6 +85,21 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         );
         const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
 
+        const [hasStartAt, setHasStartAt] = useState<boolean>(() =>
+            mode === "create" ? false : Boolean(task?.startAt)
+        );
+        const [startDate, setStartDate] = useState<Date>(() =>
+            task?.startAt ? new Date(task.startAt) : new Date(selectedDate)
+        );
+        const [isStartModalOpen, setIsStartModalOpen] = useState(false);
+
+        useEffect(() => {
+            if (mode !== "create") return;
+            const next = new Date(selectedDate);
+            setDeadlineDate((prev) => (prev.getTime() === next.getTime() ? prev : next));
+            setStartDate((prev) => (prev.getTime() === next.getTime() ? prev : next));
+        }, [selectedDate, mode]);
+
         const [totalMinutes, setTotalMinutes] = useState<number>(() => {
             const mins = task?.estimatedDuration
                 ? parseTimeSpanToMinutes(task.estimatedDuration)
@@ -99,6 +123,16 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         );
         const [isPriorityOpen, setIsPriorityOpen] = useState(false);
 
+        const [iconCode, setIconCode] = useState<string>(
+            task?.iconCode ?? "task-default"
+        );
+        const [colorCode, setColorCode] = useState<string>(
+            task?.colorCode ?? colors.beige
+        );
+        const [openPicker, setOpenPicker] = useState<AgendaPickerKind | null>(null);
+
+        const TitleIcon = resolveAgendaIcon(iconCode, "Task");
+
         const status = task?.status ?? PlannedTaskStatus.Active;
 
         const priorityOptions = PRIORITY_META.map((item) => ({
@@ -114,14 +148,16 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                 const estimatedDuration =
                     totalMinutes > 0 ? formatMinutesToTimeSpan(totalMinutes) : null;
                 const deadlineIso = hasDeadline ? deadlineDate.toISOString() : null;
+                const startAtIso = hasStartAt ? startDate.toISOString() : null;
 
                 const values: PlannedTaskFormValues = {
                     title,
                     description,
                     deadline: deadlineIso,
+                    startAt: startAtIso,
                     estimatedDuration,
-                    iconCode: task?.iconCode ?? null,
-                    colorCode: task?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 const nextErrors = validatePlannedTask(values, lang);
@@ -135,10 +171,11 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     title: title.trim(),
                     description: description.trim() || null,
                     deadline: deadlineIso,
+                    startAt: startAtIso,
                     estimatedDuration,
                     priority,
-                    iconCode: task?.iconCode ?? null,
-                    colorCode: task?.colorCode ?? null,
+                    iconCode,
+                    colorCode,
                 };
 
                 if (mode === "edit" && task) {
@@ -167,31 +204,146 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
 
                 <View
                     style={[
-                        styles.inputWrapper,
-                        errors.title ? styles.inputError : null,
-                        errors.title ? {zIndex: 20, elevation: 20} : null,
+                        styles.titleFieldWrap,
+                        openPicker !== null && !isReadOnly
+                            ? {zIndex: 60, elevation: 60}
+                            : null,
                     ]}
                 >
-                    <TextInput
-                        key="item-title"
-                        editable={!isReadOnly}
-                        placeholder={content.fields.title[lang]}
-                        placeholderTextColor={colors.beige}
-                        value={title}
-                        onChangeText={(val) => {
-                            setTitle(val);
-                            clearFieldError("title");
-                        }}
-                        style={styles.input}
-                    />
-                    <View style={styles.iconsWrapper}>
-                        <Pressable>
-                            <TaskDefaultIcon color={colors.beige} height={14} width={14}/>
-                        </Pressable>
-                        <Pressable style={styles.itemColor}/>
+                    <View
+                        style={[
+                            styles.inputWrapper,
+                            errors.title ? styles.inputError : null,
+                            errors.title ? {zIndex: 20, elevation: 20} : null,
+                        ]}
+                    >
+                        <TextInput
+                            key="item-title"
+                            editable={!isReadOnly}
+                            placeholder={content.fields.title[lang]}
+                            placeholderTextColor={colors.beige}
+                            value={title}
+                            onChangeText={(val) => {
+                                setTitle(val);
+                                clearFieldError("title");
+                            }}
+                            style={styles.input}
+                        />
+                        <View style={styles.iconsWrapper}>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "icon" ? null : "icon"
+                                    )
+                                }
+                            >
+                                <TitleIcon color={colors.beige} height={14} width={14}/>
+                            </Pressable>
+                            <Pressable
+                                disabled={isReadOnly}
+                                hitSlop={6}
+                                onPress={() =>
+                                    setOpenPicker((prev) =>
+                                        prev === "color" ? null : "color"
+                                    )
+                                }
+                                style={[
+                                    styles.itemColor,
+                                    {backgroundColor: colorCode},
+                                ]}
+                            />
+                        </View>
+                        <FieldErrorTooltip message={errors.title}/>
                     </View>
-                    <FieldErrorTooltip message={errors.title}/>
+
+                    {openPicker === "color" && !isReadOnly && (
+                        <ColorPickerPanel
+                            value={colorCode}
+                            onSelect={(nextColor) => {
+                                setColorCode(nextColor);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
+                    {openPicker === "icon" && !isReadOnly && (
+                        <IconPickerPanel
+                            value={iconCode}
+                            onSelect={(nextIcon) => {
+                                setIconCode(nextIcon);
+                                setOpenPicker(null);
+                            }}
+                            style={styles.pickerPanel}
+                        />
+                    )}
                 </View>
+
+                <View style={{position: "relative"}}>
+                    <View style={[styles.rowWrapper, {justifyContent: "space-between"}]}>
+                        <Pressable
+                            style={[styles.rowWrapper, {flex: 1}]}
+                            onPress={() => {
+                                if (isReadOnly) return;
+                                if (!hasStartAt) {
+                                    setHasStartAt(true);
+                                }
+                                setIsStartModalOpen(true);
+                            }}
+                        >
+                            <Hours color={colors.beige} height={14} width={14}/>
+                            <Text style={styles.rowText}>
+                                {content.fields.startAt[lang]}:{" "}
+                                {hasStartAt
+                                    ? formatShortHm(startDate)
+                                    : content.notScheduledText[lang]}
+                            </Text>
+                        </Pressable>
+
+                        {!isReadOnly && (
+                            <Pressable
+                                accessibilityRole="switch"
+                                accessibilityState={{checked: hasStartAt}}
+                                onPress={() => {
+                                    setHasStartAt((prev) => {
+                                        const next = !prev;
+                                        if (!next) {
+                                            setIsStartModalOpen(false);
+                                            clearFieldError("startAt");
+                                        }
+                                        return next;
+                                    });
+                                }}
+                                style={[
+                                    styles.switchTrack,
+                                    hasStartAt && styles.switchTrackActive,
+                                ]}
+                            >
+                                <View
+                                    style={[
+                                        styles.switchThumb,
+                                        hasStartAt && styles.switchThumbActive,
+                                    ]}
+                                />
+                            </Pressable>
+                        )}
+                    </View>
+                    <FieldErrorTooltip message={errors.startAt}/>
+                </View>
+
+                <DateTimePickerModal
+                    visible={isStartModalOpen && hasStartAt && !isReadOnly}
+                    value={startDate}
+                    lang={lang}
+                    onConfirm={(next) => {
+                        setStartDate(next);
+                        setHasStartAt(true);
+                        clearFieldError("startAt");
+                        setIsStartModalOpen(false);
+                    }}
+                    onClose={() => setIsStartModalOpen(false)}
+                />
 
                 <View style={{position: "relative"}}>
                     <View style={[styles.rowWrapper, {justifyContent: "space-between"}]}>
@@ -205,8 +357,8 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                                 setIsDeadlineModalOpen(true);
                             }}
                         >
-                            <Hours color={colors.beige} height={14} width={14}/>
-                            <Text style={[styles.rowText, {textTransform: 'lowercase'}]}>
+                            <Bolt color={colors.beige} height={14} width={14}/>
+                            <Text style={styles.rowText}>
                                 {content.fields.deadline[lang]}:{" "}
                                 {hasDeadline ? formatDateTimeLabel(deadlineDate) : content.noDeadlineText[lang]}
                             </Text>
@@ -335,7 +487,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                         errors.description ? {zIndex: 20, elevation: 20} : null,
                     ]}
                 >
-                    <DescriptionIcon color={colors.beige} height={14} width={14}/>
+                    <Description color={colors.beige} height={14} width={14}/>
                     <TextInput
                         key="item-description"
                         editable={!isReadOnly}
@@ -360,6 +512,13 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     />
                     <FieldErrorTooltip message={errors.description}/>
                 </View>
+
+                {openPicker !== null && !isReadOnly && (
+                    <Pressable
+                        style={styles.pickerBackdrop}
+                        onPress={() => setOpenPicker(null)}
+                    />
+                )}
             </View>
         );
     }

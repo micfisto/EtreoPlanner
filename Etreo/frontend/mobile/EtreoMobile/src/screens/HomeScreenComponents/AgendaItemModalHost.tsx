@@ -235,6 +235,7 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
                         <View style={styles.mainItemWrapper}>
                             {activeKind === "task" && (
                                 <TaskModal
+                                    key={visible ? "open" : "closed"}
                                     ref={taskFormRef}
                                     mode={mode}
                                     selectedDate={selectedDate}
@@ -248,6 +249,7 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
 
                             {activeKind === "event" && (
                                 <EventModal
+                                    key={visible ? "open" : "closed"}
                                     ref={eventFormRef}
                                     mode={mode}
                                     selectedDate={selectedDate}
@@ -261,6 +263,7 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
 
                             {activeKind === "reminder" && (
                                 <ReminderModal
+                                    key={visible ? "open" : "closed"}
                                     ref={reminderFormRef}
                                     mode={mode}
                                     selectedDate={selectedDate}

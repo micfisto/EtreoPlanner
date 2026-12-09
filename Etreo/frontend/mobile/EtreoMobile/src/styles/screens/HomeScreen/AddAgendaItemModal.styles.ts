@@ -145,6 +145,28 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         display: 'flex',
         flexDirection: 'row'
     },
+    titleFieldWrap: {
+        width: '100%',
+        position: 'relative',
+    },
+    pickerPanel: {
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        marginTop: 6,
+        zIndex: 70,
+        elevation: 70,
+    },
+    pickerBackdrop: {
+        position: 'absolute',
+        top: -1000,
+        left: -1000,
+        right: -1000,
+        bottom: -1000,
+        zIndex: 50,
+        elevation: 50,
+    },
     rowWrapper: {
         maxWidth: 320,
         width: '100%',
