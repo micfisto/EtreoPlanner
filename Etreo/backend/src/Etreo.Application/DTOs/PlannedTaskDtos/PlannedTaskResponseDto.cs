@@ -1,4 +1,4 @@
-﻿using Etreo.Domain.Enums;
+using Etreo.Domain.Enums;
 
 namespace Etreo.Application.DTOs.PlannedTaskDtos;
 
@@ -8,6 +8,7 @@ public record PlannedTaskResponseDto(
     string Title,
     string? Description,
     DateTime? Deadline,
+    DateTime? StartAt,
     TimeSpan? EstimatedDuration,
     PlannedTaskStatus Status,
     Priority Priority,

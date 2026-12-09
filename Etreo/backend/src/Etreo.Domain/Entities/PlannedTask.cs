@@ -1,4 +1,4 @@
-﻿using Etreo.Domain.Common;
+using Etreo.Domain.Common;
 using Etreo.Domain.Constants;
 using Etreo.Domain.Enums;
 
@@ -11,6 +11,7 @@ public class PlannedTask
     public string Title { get; private set; }
     public string? Description { get; private set; }
     public DateTime? Deadline { get; private set; }
+    public DateTime? StartAt { get; private set; }
     public TimeSpan? EstimatedDuration { get; private set; }
     public PlannedTaskStatus Status { get; private set; }
     public Priority Priority { get; private set; }
@@ -22,7 +23,7 @@ public class PlannedTask
     public string? IconCode { get; private set; }
     public string? ColorCode { get; private set; }
 
-    public PlannedTask(Guid userId, string title, string? description, DateTime? deadline, TimeSpan? estimatedDuration,
+    public PlannedTask(Guid userId, string title, string? description, DateTime? deadline, DateTime? startAt, TimeSpan? estimatedDuration,
         Priority? priority, string? iconCode, string? colorCode)
     {
         UserId = DomainValidators.ValidateUserId(userId);
@@ -33,6 +34,7 @@ public class PlannedTask
         Id = Guid.NewGuid();
         Status = PlannedTaskStatus.Active;
         Deadline = deadline;
+        StartAt = startAt;
         Priority = priority ?? Priority.NotUrgentImportant;
         CreatedAt = DateTime.UtcNow;
         IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
@@ -87,7 +89,7 @@ public class PlannedTask
         Touch();
     }
 
-    public void UpdateTask(string title, string? description, DateTime? deadline,
+    public void UpdateTask(string title, string? description, DateTime? deadline, DateTime? startAt,
         TimeSpan? estimatedDuration,
         Priority? priority, string? iconCode, string? colorCode)
     {
@@ -96,6 +98,7 @@ public class PlannedTask
         EstimatedDuration = DomainValidators.ValidateDuration(estimatedDuration);
 
         Deadline = deadline;
+        StartAt = startAt;
         Priority = priority ?? Priority.NotUrgentImportant;
         IconCode = DomainValidators.ValidateCode(iconCode, GeneralConstants.IconCodeRegex, GeneralConstants.MaxCodeLength, GeneralConstants.MinCodeLength);
         ColorCode = DomainValidators.ValidateCode(colorCode, GeneralConstants.HexRegex, GeneralConstants.HexCodeLength);

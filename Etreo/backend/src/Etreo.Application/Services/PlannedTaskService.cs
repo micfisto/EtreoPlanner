@@ -1,4 +1,4 @@
-﻿using Etreo.Application.Common.Interfaces;
+using Etreo.Application.Common.Interfaces;
 using Etreo.Application.DTOs.PlannedTaskDtos;
 using Etreo.Application.Errors;
 using Etreo.Domain.Entities;
@@ -23,6 +23,7 @@ public class PlannedTaskService
             request.Title,
             request.Description,
             request.Deadline,
+            request.StartAt,
             request.EstimatedDuration,
             request.Priority,
             request.IconCode,
@@ -40,7 +41,7 @@ public class PlannedTaskService
     {
         PlannedTask task = await GetForUserOrThrowAsync(id, userId, cancellationToken);
 
-        task.UpdateTask(updatePlanned.Title, updatePlanned.Description, updatePlanned.Deadline,
+        task.UpdateTask(updatePlanned.Title, updatePlanned.Description, updatePlanned.Deadline, updatePlanned.StartAt,
             updatePlanned.EstimatedDuration,
             updatePlanned.Priority, updatePlanned.IconCode, updatePlanned.ColorCode);
 
@@ -117,6 +118,7 @@ public class PlannedTaskService
             task.Title,
             task.Description,
             task.Deadline,
+            task.StartAt,
             task.EstimatedDuration,
             task.Status,
             task.Priority,

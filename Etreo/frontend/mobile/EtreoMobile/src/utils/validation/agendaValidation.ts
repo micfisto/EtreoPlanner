@@ -139,6 +139,7 @@ export interface PlannedTaskFormValues {
     title: string;
     description: string | null;
     deadline: string | null;
+    startAt: string | null;
     estimatedDuration: string | null;
     iconCode: string | null;
     colorCode: string | null;
@@ -161,6 +162,11 @@ export function validatePlannedTask(
     if (values.deadline && values.deadline.trim()) {
         const deadlineErr = validateRequiredDate(values.deadline, lang);
         if (deadlineErr) errors.deadline = deadlineErr;
+    }
+
+    if (values.startAt && values.startAt.trim()) {
+        const startAtErr = validateRequiredDate(values.startAt, lang);
+        if (startAtErr) errors.startAt = startAtErr;
     }
 
     const durationErr = validateDuration(values.estimatedDuration, lang);

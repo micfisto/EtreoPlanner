@@ -11,6 +11,7 @@ export interface PlannedTaskRequestDto {
     title: string;
     description: string | null;
     deadline: IsoDateString | null;
+    startAt: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
     priority: TaskPriority | null;
     iconCode: string | null;
@@ -21,6 +22,7 @@ export interface UpdatePlannedTaskDto {
     title: string;
     description: string | null;
     deadline: IsoDateString | null;
+    startAt: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
     priority: TaskPriority | null;
     iconCode: string | null;
@@ -38,6 +40,7 @@ export interface PlannedTaskResponseDto {
     title: string;
     description: string | null;
     deadline: IsoDateString | null;
+    startAt: IsoDateString | null;
     estimatedDuration: TimeSpanString | null;
     status: PlannedTaskStatus;
     priority: TaskPriority;

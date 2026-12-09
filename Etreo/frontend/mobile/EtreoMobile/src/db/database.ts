@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS planned_tasks (
     title TEXT NOT NULL,
     description TEXT,
     deadline TEXT,
+    startAt TEXT,
     estimatedDuration TEXT,
     status TEXT NOT NULL,
     priority TEXT NOT NULL,
@@ -82,6 +83,18 @@ CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, nextAttem
 CREATE INDEX IF NOT EXISTS idx_sync_queue_entity ON sync_queue(entityType, entityId);
 `;
 
+async function migrateSchema(db: SQLite.SQLiteDatabase): Promise<void> {
+    const columns = await db.getAllAsync<{ name: string }>(
+        `PRAGMA table_info(planned_tasks)`
+    );
+    if (!columns.some((c) => c.name === 'startAt')) {
+        await db.execAsync(`ALTER TABLE planned_tasks ADD COLUMN startAt TEXT`);
+    }
+    await db.execAsync(
+        `CREATE INDEX IF NOT EXISTS idx_planned_tasks_startAt ON planned_tasks(startAt)`
+    );
+}
+
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
@@ -89,6 +102,7 @@ export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
         dbPromise = (async () => {
             const db = await SQLite.openDatabaseAsync(DB_NAME);
             await db.execAsync(SCHEMA);
+            await migrateSchema(db);
             return db;
         })();
     }

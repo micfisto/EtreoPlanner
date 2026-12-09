@@ -33,6 +33,7 @@ interface PlannedTaskRow extends SyncFields {
     title: string;
     description: string | null;
     deadline: string | null;
+    startAt: string | null;
     estimatedDuration: string | null;
     status: string;
     priority: string;
@@ -92,6 +93,7 @@ function rowToTask(row: PlannedTaskRow): PlannedTaskResponseDto {
         title: row.title,
         description: row.description,
         deadline: row.deadline as PlannedTaskResponseDto['deadline'],
+        startAt: row.startAt as PlannedTaskResponseDto['startAt'],
         estimatedDuration: row.estimatedDuration as PlannedTaskResponseDto['estimatedDuration'],
         status: row.status as PlannedTaskStatus,
         priority: row.priority as TaskPriority,
@@ -136,7 +138,7 @@ const ACTIVE_FILTER = "deletedAt IS NULL";
 export async function listPlannedTasks(): Promise<PlannedTaskResponseDto[]> {
     const db = await getDatabase();
     const rows = await db.getAllAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE ${ACTIVE_FILTER} ORDER BY deadline IS NULL, deadline ASC`
+        `SELECT * FROM planned_tasks WHERE ${ACTIVE_FILTER} ORDER BY startAt IS NULL, startAt ASC, deadline IS NULL, deadline ASC`
     );
     return rows.map(rowToTask);
 }
@@ -159,15 +161,16 @@ export async function createPlannedTask(
     const now = nowIso();
     await db.runAsync(
         `INSERT INTO planned_tasks
-            (id, userId, title, description, deadline, estimatedDuration, status, priority,
+            (id, userId, title, description, deadline, startAt, estimatedDuration, status, priority,
              actualDuration, mood, iconCode, colorCode, syncStatus, localVersion, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'pending_create', 1, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'pending_create', 1, ?, ?)`,
         [
             id,
             userId,
             dto.title,
             dto.description,
             dto.deadline,
+            dto.startAt,
             dto.estimatedDuration,
             PlannedTaskStatus.Active,
             dto.priority ?? TaskPriority.NotUrgentNotImportant,
@@ -194,7 +197,7 @@ export async function updatePlannedTask(
     const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
-            title = ?, description = ?, deadline = ?, estimatedDuration = ?,
+            title = ?, description = ?, deadline = ?, startAt = ?, estimatedDuration = ?,
             priority = ?, iconCode = ?, colorCode = ?,
             syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
          WHERE id = ?`,
@@ -202,6 +205,7 @@ export async function updatePlannedTask(
             dto.title,
             dto.description,
             dto.deadline,
+            dto.startAt,
             dto.estimatedDuration,
             dto.priority ?? TaskPriority.NotUrgentNotImportant,
             dto.iconCode,
@@ -442,7 +446,7 @@ export async function applyServerPlannedTask(
     const db = await getDatabase();
     await db.runAsync(
         `UPDATE planned_tasks SET
-            id = ?, userId = ?, title = ?, description = ?, deadline = ?,
+            id = ?, userId = ?, title = ?, description = ?, deadline = ?, startAt = ?,
             estimatedDuration = ?, status = ?, priority = ?, actualDuration = ?,
             mood = ?, iconCode = ?, colorCode = ?,
             syncStatus = 'synced', deletedAt = NULL,
@@ -454,6 +458,7 @@ export async function applyServerPlannedTask(
             resp.title,
             resp.description,
             resp.deadline,
+            resp.startAt,
             resp.estimatedDuration,
             resp.status,
             resp.priority,

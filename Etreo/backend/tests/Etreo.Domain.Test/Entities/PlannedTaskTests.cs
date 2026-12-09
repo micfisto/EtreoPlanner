@@ -1,4 +1,4 @@
-﻿using Etreo.Domain.Entities;
+using Etreo.Domain.Entities;
 using Etreo.Domain.Enums;
 using Etreo.Domain.Errors;
 using FluentAssertions;
@@ -26,6 +26,7 @@ public class PlannedTaskTests
             title,
             "Description",
             DateTime.UtcNow.AddDays(1),
+            null,
             TimeSpan.FromHours(2),
             Priority.UrgentNotImportant,
             null,
@@ -47,6 +48,7 @@ public class PlannedTaskTests
             "",
             "Description",
             DateTime.UtcNow.AddDays(1),
+            null,
             TimeSpan.FromHours(2),
             Priority.UrgentNotImportant,
             null,
@@ -67,6 +69,7 @@ public class PlannedTaskTests
             title,
             "",
             DateTime.UtcNow.AddDays(1),
+            null,
             TimeSpan.FromHours(-2),
             Priority.UrgentNotImportant,
             null,
