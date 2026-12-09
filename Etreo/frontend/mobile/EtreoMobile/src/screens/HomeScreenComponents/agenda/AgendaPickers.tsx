@@ -1,11 +1,11 @@
 import React from "react";
-import { Pressable, ScrollView, StyleSheet, View, ViewStyle } from "react-native";
-import { colors } from "../../../styles/global";
-import { AGENDA_ICON_KEYS, AGENDA_ICON_MAP } from "../../../utils/agendaIcons";
+import {Pressable, ScrollView, StyleSheet, View, ViewStyle} from "react-native";
+import {colors} from "../../../styles/global";
+import {AGENDA_ICON_KEYS, AGENDA_ICON_MAP} from "../../../utils/agendaIcons";
+import {AgendaPickerStyle as styles} from "../../../styles/screens/HomeScreen/AgendaPicker.styles";
 
 export type AgendaPickerKind = "color" | "icon";
 
-// 7 columns x 2 rows, filled BY COLUMNS (top/bottom pairs per column)
 export const AGENDA_COLOR_COLUMNS: string[][] = [
     [colors.beige, colors.lightGreyMain],
     [colors.lightYellow, colors.yellow],
@@ -18,59 +18,10 @@ export const AGENDA_COLOR_COLUMNS: string[][] = [
 
 const SWATCH_SIZE = 26;
 const ICON_CELL_SIZE = 44;
-const ICON_GAP = 8;
+const ICON_GAP = 5;
 const ICON_VISIBLE_ROWS = 4;
 const ICON_PICKER_MAX_HEIGHT =
     ICON_CELL_SIZE * ICON_VISIBLE_ROWS + ICON_GAP * (ICON_VISIBLE_ROWS - 1);
-
-const styles = StyleSheet.create({
-    panel: {
-        backgroundColor: colors.cream,
-        borderWidth: 1,
-        borderColor: colors.beige,
-        borderRadius: 16,
-        padding: 12,
-    },
-    colorGridRow: {
-        flexDirection: "row",
-        gap: 10,
-    },
-    colorColumn: {
-        flexDirection: "column",
-        gap: 8,
-    },
-    swatch: {
-        width: SWATCH_SIZE,
-        height: SWATCH_SIZE,
-        borderRadius: 999,
-        borderWidth: 2,
-        borderColor: "transparent",
-    },
-    swatchActive: {
-        borderColor: colors.greyMain,
-    },
-    iconScroll: {
-        maxHeight: ICON_PICKER_MAX_HEIGHT,
-    },
-    iconGrid: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: ICON_GAP,
-    },
-    iconCell: {
-        width: ICON_CELL_SIZE,
-        height: ICON_CELL_SIZE,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "transparent",
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    iconCellActive: {
-        borderColor: colors.beige,
-        backgroundColor: colors.lightYellow,
-    },
-});
 
 export interface ColorPickerPanelProps {
     value: string | null;
@@ -79,10 +30,10 @@ export interface ColorPickerPanelProps {
 }
 
 export const ColorPickerPanel: React.FC<ColorPickerPanelProps> = ({
-    value,
-    onSelect,
-    style,
-}) => (
+                                                                      value,
+                                                                      onSelect,
+                                                                      style,
+                                                                  }) => (
     <View style={[styles.panel, style]}>
         <View style={styles.colorGridRow}>
             {AGENDA_COLOR_COLUMNS.map((column, columnIndex) => (
@@ -96,7 +47,7 @@ export const ColorPickerPanel: React.FC<ColorPickerPanelProps> = ({
                                 onPress={() => onSelect(color)}
                                 style={[
                                     styles.swatch,
-                                    { backgroundColor: color },
+                                    {backgroundColor: color},
                                     active && styles.swatchActive,
                                 ]}
                             />
@@ -115,13 +66,13 @@ export interface IconPickerPanelProps {
 }
 
 export const IconPickerPanel: React.FC<IconPickerPanelProps> = ({
-    value,
-    onSelect,
-    style,
-}) => (
+                                                                    value,
+                                                                    onSelect,
+                                                                    style,
+                                                                }) => (
     <View style={[styles.panel, style]}>
         <ScrollView
-            style={styles.iconScroll}
+            style={{}}
             showsVerticalScrollIndicator={false}
             nestedScrollEnabled
         >
@@ -135,12 +86,12 @@ export const IconPickerPanel: React.FC<IconPickerPanelProps> = ({
                             key={iconCode}
                             accessibilityRole="button"
                             onPress={() => onSelect(iconCode)}
-                            style={[styles.iconCell, active && styles.iconCellActive]}
+                            style={styles.iconCell}
                         >
                             <IconComponent
-                                width={20}
-                                height={20}
-                                color={active ? colors.greyMain : colors.beige}
+                                width={18}
+                                height={18}
+                                color={active ? colors.cream : colors.beige}
                             />
                         </Pressable>
                     );

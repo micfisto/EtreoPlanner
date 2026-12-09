@@ -3,10 +3,11 @@ import { SvgProps } from "react-native-svg";
 import EventIconDefault from "../../assets/icons/event-default.svg";
 import TaskIconDefault from "../../assets/icons/task-default.svg";
 import ReminderIconDefault from "../../assets/icons/reminder-default.svg";
-// Импортируй сюда остальные SVG-иконки по мере добавления:
-// import WorkIcon from "../../assets/icons/work.svg";
-// import SportIcon from "../../assets/icons/sport.svg";
-// import StudyIcon from "../../assets/icons/study.svg";
+import BoltIcon from "../../assets/icons/bolt.svg";
+import CalendarIcon from "../../assets/icons/calendar.svg";
+import HourglassIcon from "../../assets/icons/hourglass.svg";
+import HoursIcon from "../../assets/icons/hours.svg";
+import ScheduleIcon from "../../assets/icons/schedule.svg";
 
 export type AgendaIconComponent = React.FC<SvgProps>;
 
@@ -14,9 +15,11 @@ export const AGENDA_ICON_MAP: Record<string, AgendaIconComponent> = {
     "task-default": TaskIconDefault,
     "event-default": EventIconDefault,
     "reminder-default": ReminderIconDefault,
-    // work: WorkIcon,
-    // sport: SportIcon,
-    // study: StudyIcon,
+    bolt: BoltIcon,
+    calendar: CalendarIcon,
+    hourglass: HourglassIcon,
+    hours: HoursIcon,
+    schedule: ScheduleIcon,
 };
 
 export const AGENDA_ICON_KEYS: string[] = Object.keys(AGENDA_ICON_MAP);

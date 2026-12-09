@@ -189,27 +189,21 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
 
         const durationLabel =
             totalMinutes > 0
-                ? lang === "ru"
-                    ? `${Math.floor(totalMinutes / 60)} ч ${totalMinutes % 60} мин`
-                    : `${Math.floor(totalMinutes / 60)}h ${totalMinutes % 60}m`
-                : lang === "ru"
-                    ? "неизвестно"
-                    : "unknown";
+                ?  `${Math.floor(totalMinutes / 60)} ${content.hours[lang]} ${totalMinutes % 60} ${content.minutes[lang]}`
+                : content.unknown[lang];
 
         return (
             <View style={styles.itemProperties}>
-                {mode !== "create" && (
+                {mode !== "create" && mode !== "edit" && (
                     <Text style={styles.status}>{content.taskStatus[status][lang]}</Text>
                 )}
 
+                {!isReadOnly && (
                 <View
-                    style={[
-                        styles.titleFieldWrap,
+                    style={[styles.titleFieldWrap,
                         openPicker !== null && !isReadOnly
                             ? {zIndex: 60, elevation: 60}
-                            : null,
-                    ]}
-                >
+                            : null,]}>
                     <View
                         style={[
                             styles.inputWrapper,
@@ -279,6 +273,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                         />
                     )}
                 </View>
+                )}
 
                 <View style={{position: "relative"}}>
                     <View style={[styles.rowWrapper, {justifyContent: "space-between"}]}>

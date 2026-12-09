@@ -24,7 +24,7 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
     title: {
         fontFamily: typography.playfairDisplaySemiBold,
         fontSize: 20,
-        lineHeight: 22,
+        lineHeight: 24,
         color: colors.greyMain,
     },
     itemsToggle: {
@@ -99,10 +99,12 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         gap: 15,
     },
     status: {
+        marginTop: -5,
+        marginBottom: -5,
         color: colors.beige,
         fontFamily: typography.geologicaRegular,
-        fontSize: 12,
-        lineHeight: 12,
+        fontSize: 14,
+        lineHeight: 16,
         alignSelf: 'center'
     },
     inputWrapper: {

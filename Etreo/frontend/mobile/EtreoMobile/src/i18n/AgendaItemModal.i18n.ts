@@ -46,5 +46,8 @@ export const AgendaItemModal = {
         delete: {ru: "Удалить", en: "Delete"},
     },
     noDeadlineText: {ru: "нет", en: "none"},
-    notScheduledText: {ru: "не запланировано", en: "not scheduled"}
+    notScheduledText: {ru: "не запланировано", en: "not scheduled"},
+    unknown: {ru: "неизвестно", en: "unknown"},
+    hours: {ru: "ч", en: "h"},
+    minutes: {ru: "мин", en: "min"},
 };

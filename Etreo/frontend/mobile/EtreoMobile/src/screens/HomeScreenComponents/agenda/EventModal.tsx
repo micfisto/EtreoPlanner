@@ -240,6 +240,7 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                     <Text style={styles.status}>{content.eventStatus[status][lang]}</Text>
                 )}
 
+                {!isReadOnly && (
                 <View
                     style={[
                         styles.titleFieldWrap,
@@ -317,6 +318,7 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                         />
                     )}
                 </View>
+                )}
 
                 <Pressable
                     style={[styles.rowWrapper, {justifyContent: 'space-between'}]}

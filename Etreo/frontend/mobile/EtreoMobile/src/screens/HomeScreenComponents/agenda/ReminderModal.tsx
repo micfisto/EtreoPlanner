@@ -115,6 +115,7 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
 
         return (
             <View style={styles.itemProperties}>
+                {!isReadOnly && (
                 <View
                     style={[
                         styles.titleFieldWrap,
@@ -192,6 +193,7 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
                         />
                     )}
                 </View>
+                )}
 
                 <View style={{ position: "relative" }}>
                     <Pressable
