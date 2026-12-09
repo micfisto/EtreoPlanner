@@ -1,26 +1,23 @@
-import React from "react";
+import React, {useMemo} from "react";
 import {
     Pressable,
     ScrollView,
     Text,
+    useWindowDimensions,
     View,
 } from "react-native";
-import { AgendaItem } from "../../dto/AgendaItem";
-import { Lang } from "../../i18n/i18n";
-import { colors } from "../../styles/global";
+import {AgendaItem} from "../../dto/AgendaItem";
+import {Lang} from "../../i18n/i18n";
+import {colors} from "../../styles/global";
 import {
-    formatDuration,
-    formatTimeHHMM,
+    formatTimeRangeWithDuration,
     HighlightCardItem,
     parseTimeSpanToMinutes,
 } from "../../utils/agendaHelpers";
-import { homeScreen as content } from "../../i18n/HomeScreen.i18n";
-import { HighlightSliderStyles as styles } from "../../styles/screens/HomeScreen/HighlightSlider.styles";
-
-const CARD_WIDTH = 320;
-const SIDE_PADDING = 20;
-const CARD_GAP = 10;
-const SNAP_INTERVAL = CARD_WIDTH + CARD_GAP;
+import {resolveAgendaIcon} from "../../utils/agendaIcons";
+import {AgendaItemModal} from "../../i18n/AgendaItemModal.i18n";
+import {homeScreen as content} from "../../i18n/HomeScreen.i18n";
+import {HighlightSliderStyles as styles} from "../../styles/screens/HomeScreen/HighlightSlider.styles";
 
 interface HighlightSliderProps {
     items: HighlightCardItem[];
@@ -30,48 +27,42 @@ interface HighlightSliderProps {
 
 function getCardMeta(entry: HighlightCardItem, lang: Lang) {
     if (entry.kind === "Event") {
-        const startTime = formatTimeHHMM(entry.data.startAt, lang);
-        let durationMin = parseTimeSpanToMinutes(entry.data.duration);
+        const isAllDay =
+            Boolean((entry.data as { isAllDay?: boolean }).isAllDay) || !entry.data.endAt;
 
-        if ((durationMin === null || durationMin <= 0) && entry.data.endAt) {
-            const diff = Math.round(
-                (new Date(entry.data.endAt).getTime() -
-                    new Date(entry.data.startAt).getTime()) /
-                60_000
+        const durationMin = parseTimeSpanToMinutes(entry.data.duration);
+        const timeValue = isAllDay
+            ? AgendaItemModal.fields.allDay[lang]
+            : formatTimeRangeWithDuration(
+                entry.data.startAt,
+                durationMin,
+                entry.data.endAt,
+                lang
             );
-            if (diff > 0) durationMin = diff;
-        }
-
-        const durationText = formatDuration(durationMin, lang);
-        const timeValue = durationText
-            ? `${startTime} (${durationText})`
-            : startTime;
 
         return {
-            title: entry.data.title,
-            description: entry.data.description,
+            title: entry.data.title ?? "",
+            description: entry.data.description ?? "",
             timeValue,
-            locationValue: entry.data.location,
+            locationValue: entry.data.location ?? "",
             accentColor: entry.data.colorCode || colors.cream,
+            Icon: resolveAgendaIcon(entry.data.iconCode, "Event"),
         };
     }
 
-    const timeValue = entry.data.deadline
-        ? formatTimeHHMM(entry.data.deadline, lang)
+    const task = entry.data;
+    const durationMin = parseTimeSpanToMinutes(task.estimatedDuration);
+    const timeValue = task.startAt
+        ? formatTimeRangeWithDuration(task.startAt, durationMin, null, lang)
         : null;
-    const durationMin = parseTimeSpanToMinutes(entry.data.estimatedDuration);
-    const durationText = formatDuration(durationMin, lang);
-    const formattedTime =
-        timeValue && durationText
-            ? `${timeValue} (${durationText})`
-            : timeValue || durationText || null;
 
     return {
-        title: entry.data.title,
-        description: entry.data.description,
-        timeValue: formattedTime,
+        title: task.title ?? "",
+        description: task.description ?? "",
+        timeValue,
         locationValue: null,
-        accentColor: entry.data.colorCode || colors.cream,
+        accentColor: task.colorCode || colors.cream,
+        Icon: resolveAgendaIcon(task.iconCode, "Task"),
     };
 }
 
@@ -80,6 +71,24 @@ export const HighlightSlider: React.FC<HighlightSliderProps> = ({
                                                                     lang,
                                                                     onSelectItem,
                                                                 }) => {
+    const {width: screenWidth} = useWindowDimensions();
+    const CARD_GAP = 10;
+    const EDGE_PADDING = 20;
+    const CARD_WIDTH = Math.min(screenWidth - EDGE_PADDING*2, 360);
+    const STEP = CARD_WIDTH + CARD_GAP;
+    const sidePadding = useMemo(() => {
+        if (items.length <= 1) {
+            return Math.max(EDGE_PADDING, (screenWidth - CARD_WIDTH) / 2);
+        }
+        return EDGE_PADDING;
+    }, [items.length, screenWidth]);
+
+    const snapOffsets = useMemo(() => {
+        if (items.length <= 1) return undefined;
+        const centeredOffset = Math.max(0, (screenWidth - CARD_WIDTH) / 2 - EDGE_PADDING);
+        return items.map((_, index) => Math.max(0, index * STEP - centeredOffset));
+    }, [items, screenWidth]);
+
     if (!items.length) return null;
 
     return (
@@ -88,16 +97,17 @@ export const HighlightSlider: React.FC<HighlightSliderProps> = ({
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 decelerationRate="fast"
-                snapToInterval={SNAP_INTERVAL}
-                snapToAlignment="start"
+                snapToOffsets={snapOffsets}
+                snapToAlignment="center"
                 disableIntervalMomentum
                 contentContainerStyle={{
-                    paddingHorizontal: SIDE_PADDING,
+                    paddingHorizontal: sidePadding,
                     gap: CARD_GAP,
                 }}
             >
                 {items.map((entry) => {
                     const meta = getCardMeta(entry, lang);
+                    const IconComponent = meta.Icon;
 
                     return (
                         <Pressable
@@ -105,28 +115,20 @@ export const HighlightSlider: React.FC<HighlightSliderProps> = ({
                             onPress={() => onSelectItem(entry)}
                             style={[
                                 styles.card,
-                                {
-                                    width: CARD_WIDTH,
-                                    backgroundColor: meta.accentColor,
-                                },
+                                {width: CARD_WIDTH, backgroundColor: meta.accentColor},
                             ]}
                         >
                             <View style={styles.topRow}>
-                                <Text
-                                    numberOfLines={1}
-                                    style={styles.cardTitle}
-                                >
+                                <Text numberOfLines={1} style={styles.cardTitle}>
                                     {meta.title}
                                 </Text>
-                                <View style={styles.badgeCircle} />
+                                <View>
+                                    <IconComponent width={16} height={16} color={colors.darkGreyMain}/>
+                                </View>
                             </View>
 
-                            {!!meta.description && (
-                                <Text
-                                    numberOfLines={2}
-                                    ellipsizeMode="tail"
-                                    style={styles.description}
-                                >
+                            {Boolean(meta.description?.trim()) && (
+                                <Text numberOfLines={2} ellipsizeMode="tail" style={styles.description}>
                                     {meta.description}
                                 </Text>
                             )}
@@ -135,7 +137,7 @@ export const HighlightSlider: React.FC<HighlightSliderProps> = ({
                                 {!!meta.timeValue && (
                                     <Text style={styles.metaLine} numberOfLines={1}>
                                         <Text style={styles.metaBold}>{content.timeLabel[lang]}: </Text>
-                                        {meta.timeValue}
+                                        <Text style={{textTransform: "lowercase"}}>{meta.timeValue}</Text>
                                     </Text>
                                 )}
 

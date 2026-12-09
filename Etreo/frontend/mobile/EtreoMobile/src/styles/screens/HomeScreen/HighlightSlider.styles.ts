@@ -12,16 +12,16 @@ export const HighlightSliderStyles = StyleSheet.create({
         width: "100%",
         borderRadius: 20,
         paddingHorizontal: 20,
-        paddingVertical: 25,
+        paddingVertical: 20,
         justifyContent: "space-between",
         minHeight: 125,
+        gap: 10
     },
     topRow: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 12,
-        marginBottom: 8,
+        gap: 10,
     },
     cardTitle: {
         flex: 1,
@@ -30,24 +30,17 @@ export const HighlightSliderStyles = StyleSheet.create({
         color: colors.darkGreyMain,
         fontFamily: typography.geologicaSemibold,
     },
-    badgeCircle: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        backgroundColor: colors.darkGreyMain,
-    },
     description: {
-        fontSize: 13,
+        fontSize: 14,
         lineHeight: 18,
         color: colors.darkGreyMain,
         fontFamily: typography.geologicaRegular,
-        marginBottom: 10,
     },
     metaBlock: {
-        gap: 3,
+        gap: 5,
     },
     metaLine: {
-        fontSize: 13,
+        fontSize: 14,
         lineHeight: 18,
         color: colors.darkGreyMain,
         fontFamily: typography.geologicaRegular,

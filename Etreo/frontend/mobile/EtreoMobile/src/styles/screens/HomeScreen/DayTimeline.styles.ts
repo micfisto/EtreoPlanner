@@ -1,30 +1,103 @@
-import { StyleSheet } from "react-native";
-import { colors } from "../../global";
+import {StyleSheet} from "react-native";
+import {colors, typography} from "../../global";
 
 export const dayTimelineStyles = StyleSheet.create({
     container: {
         width: "100%",
-        paddingHorizontal: 20,
-        paddingVertical: 8,
     },
     rowWrapper: {
         flexDirection: "row",
         alignItems: "stretch",
-        minHeight: 64,
+        justifyContent: 'space-between',
+        minHeight: 56,
+        gap: 10
     },
     timeColumn: {
-        width: 52,
+        flexDirection: "column",
         justifyContent: "space-between",
-        paddingVertical: 4,
-        paddingRight: 6,
+        alignItems: "stretch",
+        width: 30
+    },
+    allDayTimeColumn: {
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "flex-start",
+        width: 56,
+        maxWidth: 56,
     },
     timeLabel: {
-        fontSize: 11,
-        color: colors.cream,
-        opacity: 0.7,
+        fontSize: 12,
+        color: colors.beige,
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 14,
+        maxWidth: 56,
     },
+
+    contentPressable: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+    },
+    mainItemContent: {
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "flex-start",
+        gap: 5,
+        overflow: "hidden",
+    },
+    badgeCircle: {
+        width: 56,
+        height: 56,
+        borderRadius: 999,
+        flexShrink: 0,
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2,
+    },
+    badgePill: {
+        width: 56,
+        height: 100,
+        borderRadius: 999,
+        flexShrink: 0,
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 2,
+    },
+    titleRow: {
+        width: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "flex-start",
+        gap: 5,
+    },
+    completedRow: {
+        opacity: 0.6,
+    },
+    completedTitleText: {
+        textDecorationLine: "line-through",
+    },
+    titleText: {
+        flexShrink: 1,
+        minWidth: 0,
+        fontSize: 16,
+        color: colors.cream,
+        lineHeight: 18,
+        fontFamily: typography.geologicaSemibold,
+    },
+    descriptionText: {
+        width: "100%",
+        fontSize: 14,
+        color: colors.cream,
+        fontFamily: typography.geologicaExtraLight,
+        lineHeight: 14,
+    },
+
     axisColumn: {
-        width: 58,
+        width: 56,
         alignItems: "center",
         justifyContent: "center",
         position: "relative",
@@ -35,33 +108,23 @@ export const dayTimelineStyles = StyleSheet.create({
         alignItems: "center",
     },
     connectorAxis: {
-        width: 58,
+        width: 2,
         alignItems: "center",
         justifyContent: "center",
+        marginHorizontal: 35,
     },
     solidConnector: {
-        width: 25,
-        height: 24,
-        backgroundColor: colors.cream,
-        opacity: 0.2,
-        borderRadius: 4,
+        width: 0,
+        borderLeftWidth: 2,
+        height: 26,
+        borderStyle: "solid",
+        borderColor: colors.lightGreyMain,
     },
-    badgeCircle: {
-        width: 46,
-        height: 46,
-        borderRadius: 23,
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 2,
-    },
-    badgePill: {
-        width: 46,
-        minHeight: 74,
-        borderRadius: 23,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingVertical: 10,
-        zIndex: 2,
+    dashedConnector: {
+        width: 0,
+        borderLeftWidth: 2,
+        borderStyle: "dashed",
+        borderColor: colors.lightGreyMain,
     },
     badgeInnerHole: {
         width: 18,
@@ -69,52 +132,32 @@ export const dayTimelineStyles = StyleSheet.create({
         borderRadius: 9,
         backgroundColor: colors.greyMain,
     },
-    contentPressable: {
-        flex: 1,
-        justifyContent: "center",
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-    },
+
     timeRangeText: {
-        fontSize: 12,
-        color: colors.cream,
-        opacity: 0.75,
-        marginBottom: 2,
+        fontSize: 14,
+        color: colors.beige,
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 14
     },
-    titleRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-    },
-    titleText: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: colors.cream,
-        flexShrink: 1,
-    },
+
     priorityDot: {
         width: 7,
         height: 7,
-        borderRadius: 4,
+        borderRadius: 999,
     },
-    descriptionText: {
-        fontSize: 12,
-        color: colors.cream,
-        opacity: 0.75,
-        marginTop: 2,
-    },
+
     completeButtonArea: {
-        width: 48,
+        width: 40,
         alignItems: "center",
         justifyContent: "center",
         zIndex: 2,
     },
     completeCircle: {
-        width: 24,
-        height: 24,
-        borderRadius: 12,
-        borderWidth: 1.5,
-        borderColor: colors.cream,
+        width: 18,
+        height: 18,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: colors.beige,
         backgroundColor: "transparent",
         alignItems: "center",
         justifyContent: "center",
@@ -126,17 +169,19 @@ export const dayTimelineStyles = StyleSheet.create({
     breakRow: {
         flexDirection: "row",
         alignItems: "center",
-        paddingVertical: 6,
     },
     breakText: {
-        fontSize: 12,
-        color: colors.cream,
-        opacity: 0.8,
+        fontSize: 14,
+        color: colors.beige,
+        lineHeight: 16,
+        fontFamily: typography.geologicaRegular,
     },
     breakActionText: {
-        fontSize: 12,
+        fontSize: 14,
         color: colors.cream,
         textDecorationLine: "underline",
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 16
     },
     sectionDivider: {
         height: 1,
@@ -175,4 +220,59 @@ export const dayTimelineStyles = StyleSheet.create({
     prioritySegmentTextActive: {
         color: colors.greyMain,
     },
+    metaText: {
+        fontSize: 14,
+        color: colors.beige,
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 14
+    },
+    breakCircle: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        backgroundColor: colors.beige,
+    },
+    allDaySection: {
+        width: "100%",
+        gap: 10
+    },
+    sectionHeader: {
+        fontSize: 16,
+        color: colors.cream,
+        fontFamily: typography.geologicaSemibold,
+        lineHeight: 18,
+    },
+    subsectionHeader: {
+        fontSize: 14,
+        color: colors.beige,
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 16,
+    },
+    deadlineFactRow: {
+        borderWidth: 1,
+        borderColor: colors.orange,
+        borderRadius: 10,
+        paddingHorizontal: 10,
+        paddingVertical: 10,
+        marginBottom: 5,
+    },
+    deadlineBadge: {
+        backgroundColor: colors.orange,
+        borderRadius: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        alignItems: "center",
+        justifyContent: "center",
+        alignSelf: "flex-start",
+        maxWidth: "100%",
+    },
+    deadlineBadgeText: {
+        fontSize: 12,
+        color: colors.cream,
+        fontFamily: typography.geologicaRegular,
+        textAlign: "center",
+        lineHeight: 14,
+        flexShrink: 1,
+    },
+
 });

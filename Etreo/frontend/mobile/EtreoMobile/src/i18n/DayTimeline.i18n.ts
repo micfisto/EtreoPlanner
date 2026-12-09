@@ -74,6 +74,18 @@ export const dayTimelineI18n = {
         ru: 'Пропустить',
         en: 'Skip',
     },
+    deadlineToday: {
+        ru: 'Дедлайн сегодня',
+        en: 'Deadline today',
+    },
+    allDayEventsTitle: {
+        ru: { one: 'Событие', other: 'События' },
+        en: { one: 'Event', other: 'Events' },
+    },
+    allDayTasksTitle: {
+        ru: { one: 'Задача', other: 'Задачи' },
+        en: { one: 'Task', other: 'Tasks' },
+    },
 } satisfies Record<string, unknown>;
 
 export function tr(text: LocalizedText, lang: Lang = 'ru'): string {

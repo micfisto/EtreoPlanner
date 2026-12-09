@@ -29,6 +29,12 @@ export function parseTimeSpanToMinutes(timeSpan: TimeSpanString | null): number 
     return Number(daysPart) * 24 * 60 + hours * 60 + minutes;
 }
 
+export function isTimedTask(task: PlannedTaskResponseDto): boolean {
+    if (!task.startAt) return false;
+    const mins = parseTimeSpanToMinutes(task.estimatedDuration);
+    return mins !== null && mins > 0;
+}
+
 export function formatDuration(totalMinutes: number | null, lang: Lang): string {
     if (!totalMinutes || totalMinutes <= 0) return '';
     const hours = Math.floor(totalMinutes / 60);
@@ -47,14 +53,110 @@ export function formatTimeHHMM(isoDate: IsoDateString, lang: Lang): string {
     return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
+export function formatShortHm(date: Date): string {
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`;
+}
+
+export function formatTimeRangeWithDuration(
+    startIso: IsoDateString,
+    durationMin: number | null,
+    endIso: IsoDateString | null | undefined,
+    lang: Lang
+): string {
+    const startDate = new Date(startIso);
+    const startLabel = formatShortHm(startDate);
+
+    let resolvedDuration = durationMin && durationMin > 0 ? durationMin : null;
+    let endDate: Date | null = null;
+
+    if (endIso) {
+        const parsedEnd = new Date(endIso);
+        if (!Number.isNaN(parsedEnd.getTime())) {
+            endDate = parsedEnd;
+            if (!resolvedDuration) {
+                const diff = Math.round((parsedEnd.getTime() - startDate.getTime()) / 60_000);
+                if (diff > 0) resolvedDuration = diff;
+            }
+        }
+    } else if (resolvedDuration) {
+        endDate = new Date(startDate.getTime() + resolvedDuration * 60_000);
+    }
+
+    const durationText = formatDuration(resolvedDuration, lang);
+
+    if (endDate && durationText) {
+        return `${startLabel} - ${formatShortHm(endDate)} (${durationText})`;
+    }
+    if (durationText) {
+        return `${startLabel} (${durationText})`;
+    }
+    return startLabel;
+}
+
 export function isAllDayAgendaItem(item: AgendaItem): boolean {
     if (item.kind === 'Task') {
-        return !item.data.deadline;
+        return !isTimedTask(item.data);
     }
     if (item.kind === 'Event') {
         return !item.data.endAt;
     }
     return false;
+}
+
+export function isCompletedTask(status: unknown): boolean {
+    if (status === PlannedTaskStatus.Completed || status === 0) return true;
+    const normalized = String(status ?? '').trim().toLowerCase();
+    return normalized === 'completed' || normalized === '0';
+}
+
+function isActiveTask(status: unknown): boolean {
+    if (status === PlannedTaskStatus.Active || status === 2) return true;
+    const normalized = String(status ?? '').trim().toLowerCase();
+    return normalized === 'active' || normalized === '2';
+}
+
+function matchesPriority(actual: unknown, expected: TaskPriority): boolean {
+    if (actual === expected) return true;
+    const normalizedActual = String(actual ?? '').trim().toLowerCase();
+    const normalizedExpected = String(expected).trim().toLowerCase();
+    if (normalizedActual === normalizedExpected) return true;
+
+    if (expected === TaskPriority.UrgentImportant && (actual === 0 || normalizedActual === '0')) {
+        return true;
+    }
+    if (expected === TaskPriority.UrgentNotImportant && (actual === 1 || normalizedActual === '1')) {
+        return true;
+    }
+    return false;
+}
+
+function isHighlightItemWithoutTime(item: HighlightCardItem): boolean {
+    if (item.kind === 'Event') {
+        return !item.data.endAt;
+    }
+    return !isTimedTask(item.data);
+}
+
+function getHighlightItemTimestamp(item: HighlightCardItem): number {
+    if (item.kind === 'Event') {
+        return new Date(item.data.startAt).getTime();
+    }
+    return item.data.startAt ? new Date(item.data.startAt).getTime() : Number.MAX_SAFE_INTEGER;
+}
+
+function sortHighlightItemsByTime(items: HighlightCardItem[]): HighlightCardItem[] {
+    return [...items].sort((a, b) => {
+        const aNoTime = isHighlightItemWithoutTime(a);
+        const bNoTime = isHighlightItemWithoutTime(b);
+
+        if (aNoTime && !bNoTime) return 1;
+        if (!aNoTime && bNoTime) return -1;
+        if (aNoTime && bNoTime) return 0;
+
+        return getHighlightItemTimestamp(a) - getHighlightItemTimestamp(b);
+    });
 }
 
 export function splitDayItemsForTimeline(
@@ -75,7 +177,9 @@ export function splitDayItemsForTimeline(
         }
     }
 
+    const allDayIds = new Set(allDayItems.map((i) => i.data.id));
     for (const task of unscheduledTasks) {
+        if (allDayIds.has(task.id)) continue;
         allDayItems.push({ kind: 'Task', data: task });
     }
 
@@ -89,6 +193,7 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
             sliderItems: [] as HighlightCardItem[],
             scheduledItems: [] as AgendaItem[],
             unscheduledTasks: [] as PlannedTaskResponseDto[],
+            deadlineFacts: [] as AgendaItem[],
             tasks: [] as PlannedTaskResponseDto[],
         };
     }
@@ -98,17 +203,19 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
             case 'Event':
                 return isSameIsoDay(item.data.startAt, selectedDate);
             case 'Task':
-                return isSameIsoDay(item.data.deadline, selectedDate);
+                return isSameIsoDay(item.data.startAt, selectedDate);
             case 'Reminder':
                 return isSameIsoDay(item.data.remindAt, selectedDate);
         }
     });
 
-    const unscheduledTasks = isSameCalendarDay(selectedDate, new Date())
+    const isToday = isSameCalendarDay(selectedDate, new Date());
+
+    const unscheduledTasks = isToday
         ? items
             .filter(
                 (item): item is Extract<AgendaItem, { kind: 'Task' }> =>
-                    item.kind === 'Task' && !item.data.deadline
+                    item.kind === 'Task' && !isTimedTask(item.data)
             )
             .map((item) => item.data)
         : [];
@@ -120,32 +227,45 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
         (item): item is Extract<AgendaItem, { kind: 'Task' }> => item.kind === 'Task'
     );
 
-    const veryHighTasks = tasks.filter(
+    const candidateTasks = [
+        ...tasks.map((t) => t.data),
+        ...unscheduledTasks,
+    ].filter((task, index, arr) => arr.findIndex((x) => x.id === task.id) === index);
+
+    const urgentImportantTasks = candidateTasks.filter(
         (task) =>
-            task.data.status === PlannedTaskStatus.Active &&
-            task.data.priority === TaskPriority.UrgentImportant
+            isActiveTask(task.status) &&
+            matchesPriority(task.priority, TaskPriority.UrgentImportant)
     );
-    const highTasks = tasks.filter(
+    const urgentNotImportantTasks = candidateTasks.filter(
         (task) =>
-            task.data.status === PlannedTaskStatus.Active &&
-            task.data.priority === TaskPriority.NotUrgentImportant
+            isActiveTask(task.status) &&
+            matchesPriority(task.priority, TaskPriority.UrgentNotImportant)
     );
 
     let sliderItems: HighlightCardItem[] = [];
-    if (events.length > 0 || veryHighTasks.length > 0) {
-        sliderItems = [
+    if (events.length > 0 || urgentImportantTasks.length > 0) {
+        sliderItems = sortHighlightItemsByTime([
             ...events.map((event) => ({ kind: 'Event' as const, data: event.data })),
-            ...veryHighTasks.map((task) => ({ kind: 'Task' as const, data: task.data })),
-        ];
-    } else if (highTasks.length > 0) {
-        sliderItems = highTasks.map((task) => ({ kind: 'Task' as const, data: task.data }));
+            ...urgentImportantTasks.map((task) => ({ kind: 'Task' as const, data: task })),
+        ]);
+    } else if (urgentNotImportantTasks.length > 0) {
+        sliderItems = sortHighlightItemsByTime(
+            urgentNotImportantTasks.map((task) => ({ kind: 'Task' as const, data: task }))
+        );
     }
 
+    const deadlineFacts = items.filter(
+        (item): item is Extract<AgendaItem, { kind: 'Task' }> =>
+            item.kind === 'Task' && isSameIsoDay(item.data.deadline, selectedDate)
+    );
+
     return {
-        isEmpty: dayItems.length === 0 && unscheduledTasks.length === 0,
+        isEmpty: dayItems.length === 0 && unscheduledTasks.length === 0 && deadlineFacts.length === 0,
         sliderItems,
         scheduledItems: dayItems,
         unscheduledTasks,
+        deadlineFacts,
         tasks: tasks.map((task) => task.data),
     };
 }

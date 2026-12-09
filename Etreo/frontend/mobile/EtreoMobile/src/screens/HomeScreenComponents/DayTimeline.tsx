@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, {useMemo, useState} from "react";
 import {
     Modal,
     Pressable,
@@ -6,26 +6,46 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { AgendaItem } from "../../dto/AgendaItem";
-import { Mood, TimeSpanString } from "../../dto/Enums";
-import { CompletionDetailsDto } from "../../dto/PlannedTask.dto";
-import { dayTimelineI18n, tr } from "../../i18n/DayTimeline.i18n";
-import { Lang } from "../../i18n/i18n";
-import { colors } from "../../styles/global";
-import { AddAgendaItemModalStyles } from "../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
-import { dayTimelineStyles as styles } from "../../styles/screens/HomeScreen/DayTimeline.styles";
-import { isAllDayAgendaItem } from "../../utils/agendaHelpers";
-import { TimelineItemPill } from "./TimeLineItemPill";
+import {AgendaItem} from "../../dto/AgendaItem";
+import {Mood, TaskPriority, TimeSpanString} from "../../dto/Enums";
+import {CompletionDetailsDto} from "../../dto/PlannedTask.dto";
+import {dayTimelineI18n as content, tr} from "../../i18n/DayTimeline.i18n";
+import {AgendaItemModal} from "../../i18n/AgendaItemModal.i18n";
+import {Lang} from "../../i18n/i18n";
+import {colors} from "../../styles/global";
+import {AddAgendaItemModalStyles} from "../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
+import {dayTimelineStyles as styles} from "../../styles/screens/HomeScreen/DayTimeline.styles";
+import {isAllDayAgendaItem} from "../../utils/agendaHelpers";
+import {TimelineItemPill} from "./TimelineItemPill";
 
 const BREAK_THRESHOLD_MINUTES = 30;
 const ITEM_GAP = 20;
 const BREAK_DASH_HEIGHT = 70;
 
+const PRIORITY_RANK: Record<TaskPriority, number> = {
+    [TaskPriority.UrgentImportant]: 0,
+    [TaskPriority.UrgentNotImportant]: 1,
+    [TaskPriority.NotUrgentImportant]: 2,
+    [TaskPriority.NotUrgentNotImportant]: 3,
+};
+
+function priorityRank(priority: TaskPriority): number {
+    return PRIORITY_RANK[priority] ?? 99;
+}
+
+function capitalizeFirst(value: string): string {
+    const trimmed = value.trim();
+    if (!trimmed) return "";
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
 interface DayTimelineProps {
     items: AgendaItem[];
+    deadlineFacts?: AgendaItem[];
     lang?: Lang;
     onSelectItem: (item: AgendaItem) => void;
     onCompleteTask: (taskId: string, details: CompletionDetailsDto) => void;
+    onReopenTask?: (taskId: string) => void;
     onPressBreakSlot?: (suggestedStart: Date) => void;
 }
 
@@ -52,8 +72,8 @@ function minutesToTimeSpan(totalMinutes: number): TimeSpanString {
 function formatDurationShort(totalMinutes: number, lang: Lang): string {
     const hours = Math.floor(totalMinutes / 60);
     const mins = totalMinutes % 60;
-    const hLabel = tr(dayTimelineI18n.hourShort, lang);
-    const mLabel = tr(dayTimelineI18n.minuteShort, lang);
+    const hLabel = tr(content.hourShort, lang);
+    const mLabel = tr(content.minuteShort, lang);
     if (hours > 0 && mins > 0) return `${hours} ${hLabel} ${mins} ${mLabel}`;
     if (hours > 0) return `${hours} ${hLabel}`;
     return `${mins} ${mLabel}`;
@@ -62,21 +82,23 @@ function formatDurationShort(totalMinutes: number, lang: Lang): string {
 function getItemStartDate(item: AgendaItem): Date {
     if (item.kind === "Event") return new Date(item.data.startAt);
     if (item.kind === "Reminder") return new Date(item.data.remindAt);
-    return item.data.deadline ? new Date(item.data.deadline) : new Date();
+    return item.data.startAt ? new Date(item.data.startAt) : new Date();
 }
 
 export const DayTimeline: React.FC<DayTimelineProps> = ({
                                                             items,
+                                                            deadlineFacts = [],
                                                             lang = "ru",
                                                             onSelectItem,
                                                             onCompleteTask,
+                                                            onReopenTask,
                                                             onPressBreakSlot,
                                                         }) => {
     const [completingTaskId, setCompletingTaskId] = useState<string | null>(null);
     const [minutesInput, setMinutesInput] = useState<string>("30");
     const [selectedMood, setSelectedMood] = useState<Mood | null>(Mood.NotBad);
 
-    const { timedSorted, allDaySorted } = useMemo(() => {
+    const {timedSorted, allDaySorted} = useMemo(() => {
         const timed: AgendaItem[] = [];
         const allDay: AgendaItem[] = [];
 
@@ -89,8 +111,30 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
         }
 
         timed.sort((a, b) => getItemStartDate(a).getTime() - getItemStartDate(b).getTime());
-        return { timedSorted: timed, allDaySorted: allDay };
+        return {timedSorted: timed, allDaySorted: allDay};
     }, [items]);
+
+    const allDayEvents = useMemo(
+        () => allDaySorted.filter((item) => item.kind === "Event"),
+        [allDaySorted]
+    );
+
+    const allDayTasks = useMemo(
+        () =>
+            allDaySorted
+                .filter((item) => item.kind === "Task")
+                .sort(
+                    (a, b) =>
+                        priorityRank(a.data.priority) - priorityRank(b.data.priority)
+                ),
+        [allDaySorted]
+    );
+
+    const allDayTitle = capitalizeFirst(AgendaItemModal.fields.allDay[lang]);
+    const eventsTitle =
+        content.allDayEventsTitle[lang][allDayEvents.length === 1 ? "one" : "other"];
+    const tasksTitle =
+        content.allDayTasksTitle[lang][allDayTasks.length === 1 ? "one" : "other"];
 
     const openCompletionModal = (taskId: string, estimatedSpan?: TimeSpanString | null) => {
         const estMins = parseTimeSpanMinutes(estimatedSpan);
@@ -125,6 +169,20 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
 
     return (
         <View style={styles.container}>
+            {deadlineFacts.map((item) => (
+                <TimelineItemPill
+                    key={`deadline-fact-${item.data.id}`}
+                    item={item}
+                    isAllDayItem
+                    isDeadlineFact
+                    lang={lang}
+                    marginBottom={ITEM_GAP}
+                    onSelect={onSelectItem}
+                    onCompleteTask={openCompletionModal}
+                    onReopenTask={onReopenTask}
+                />
+            ))}
+
             {timedSorted.map((item, idx) => {
                 const startDate = getItemStartDate(item);
                 const durationMinutes =
@@ -164,45 +222,27 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                             lang={lang}
                             onSelect={onSelectItem}
                             onCompleteTask={openCompletionModal}
+                            onReopenTask={onReopenTask}
                         />
 
                         {hasBreakAfter && breakMinutes !== null && breakStartDate && (
                             <View style={styles.breakRow}>
-                                <View style={styles.timeColumn} />
+                                <View style={styles.timeColumn}/>
                                 <View style={styles.connectorAxis}>
-                                    <View
-                                        style={{
-                                            width: 0,
-                                            height: BREAK_DASH_HEIGHT,
-                                            borderLeftWidth: 2,
-                                            borderStyle: "dashed",
-                                            borderColor: colors.beige,
-                                            opacity: 0.55,
-                                        }}
-                                    />
+                                    <View style={{height: BREAK_DASH_HEIGHT,}}/>
                                 </View>
                                 <View
-                                    style={[
-                                        styles.contentPressable,
-                                        { flexDirection: "row", alignItems: "center", gap: 10 },
-                                    ]}
-                                >
+                                    style={styles.contentPressable}>
                                     <View
-                                        style={{
-                                            width: 10,
-                                            height: 10,
-                                            borderRadius: 5,
-                                            backgroundColor: colors.beige,
-                                        }}
-                                    />
+                                        style={styles.breakCircle}/>
                                     <View>
                                         <Text style={styles.breakText}>
-                                            {tr(dayTimelineI18n.breakPrefix, lang)}{" "}
+                                            {tr(content.breakPrefix, lang)}{" "}
                                             {formatDurationShort(breakMinutes, lang)}.
                                         </Text>
                                         <Pressable onPress={() => onPressBreakSlot?.(breakStartDate)}>
                                             <Text style={styles.breakActionText}>
-                                                {tr(dayTimelineI18n.addHereAction, lang)}
+                                                {tr(content.addHereAction, lang)}
                                             </Text>
                                         </Pressable>
                                     </View>
@@ -212,9 +252,9 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
 
                         {!hasBreakAfter && !isLast && (
                             <View style={styles.connectorWrapper}>
-                                <View style={styles.timeColumn} />
+                                <View style={styles.timeColumn}/>
                                 <View style={styles.connectorAxis}>
-                                    <View style={styles.solidConnector} />
+                                    <View style={styles.solidConnector}/>
                                 </View>
                             </View>
                         )}
@@ -222,21 +262,45 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                 );
             })}
 
-            {timedSorted.length > 0 && allDaySorted.length > 0 && (
-                <View style={styles.sectionDivider} />
-            )}
+            {allDaySorted.length > 0 && (
+                <View style={styles.allDaySection}>
+                    <Text style={styles.sectionHeader}>{allDayTitle}</Text>
 
-            {allDaySorted.map((item, idx) => (
-                <TimelineItemPill
-                    key={item.data.id}
-                    item={item}
-                    isAllDayItem
-                    lang={lang}
-                    marginBottom={idx < allDaySorted.length - 1 ? ITEM_GAP : 0}
-                    onSelect={onSelectItem}
-                    onCompleteTask={openCompletionModal}
-                />
-            ))}
+                    {allDayEvents.length > 0 && (
+                        <>
+                            <Text style={styles.subsectionHeader}>{eventsTitle}</Text>
+                            {allDayEvents.map((item) => (
+                                <TimelineItemPill
+                                    key={item.data.id}
+                                    item={item}
+                                    isAllDayItem
+                                    lang={lang}
+                                    onSelect={onSelectItem}
+                                    onCompleteTask={openCompletionModal}
+                                    onReopenTask={onReopenTask}
+                                />
+                            ))}
+                        </>
+                    )}
+
+                    {allDayTasks.length > 0 && (
+                        <>
+                            <Text style={styles.subsectionHeader}>{tasksTitle}</Text>
+                            {allDayTasks.map((item) => (
+                                <TimelineItemPill
+                                    key={item.data.id}
+                                    item={item}
+                                    isAllDayItem
+                                    lang={lang}
+                                    onSelect={onSelectItem}
+                                    onCompleteTask={openCompletionModal}
+                                    onReopenTask={onReopenTask}
+                                />
+                            ))}
+                        </>
+                    )}
+                </View>
+            )}
 
             <Modal
                 visible={completingTaskId !== null}
@@ -247,11 +311,11 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                 <View style={AddAgendaItemModalStyles.container}>
                     <View style={AddAgendaItemModalStyles.modalCard}>
                         <Text style={AddAgendaItemModalStyles.title}>
-                            {tr(dayTimelineI18n.completionTitle, lang)}
+                            {tr(content.completionTitle, lang)}
                         </Text>
 
                         <Text style={styles.timeRangeText}>
-                            {tr(dayTimelineI18n.actualDurationLabel, lang)}
+                            {tr(content.actualDurationLabel, lang)}
                         </Text>
                         <TextInput
                             value={minutesInput}
@@ -269,9 +333,9 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                         />
 
                         <Text style={styles.timeRangeText}>
-                            {tr(dayTimelineI18n.moodLabel, lang)}
+                            {tr(content.moodLabel, lang)}
                         </Text>
-                        <View style={[styles.priorityTrack, { marginBottom: 16 }]}>
+                        <View style={[styles.priorityTrack, {marginBottom: 16}]}>
                             {Object.values(Mood).map((moodItem) => {
                                 const active = selectedMood === moodItem;
                                 return (
@@ -289,7 +353,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                                                 active && styles.prioritySegmentTextActive,
                                             ]}
                                         >
-                                            {tr(dayTimelineI18n.moods[moodItem], lang)}
+                                            {tr(content.moods[moodItem], lang)}
                                         </Text>
                                     </Pressable>
                                 );
@@ -302,7 +366,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                                 onPress={handleSkipCompletion}
                             >
                                 <Text style={AddAgendaItemModalStyles.cancelButtonText}>
-                                    {tr(dayTimelineI18n.skipCompletion, lang)}
+                                    {tr(content.skipCompletion, lang)}
                                 </Text>
                             </Pressable>
                             <Pressable
@@ -310,7 +374,7 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                                 onPress={handleConfirmCompletion}
                             >
                                 <Text style={AddAgendaItemModalStyles.saveButtonText}>
-                                    {tr(dayTimelineI18n.saveCompletion, lang)}
+                                    {tr(content.saveCompletion, lang)}
                                 </Text>
                             </Pressable>
                         </View>

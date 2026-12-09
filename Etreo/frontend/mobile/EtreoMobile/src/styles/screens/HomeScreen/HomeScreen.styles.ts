@@ -45,8 +45,7 @@ export const homeScreenStyle = StyleSheet.create({
     scrollContent: {
         flexGrow: 1,
         paddingTop: 10,
-        paddingBottom: 140,
-        paddingHorizontal: 20,
+        paddingBottom: 150,
         minWidth: 320,
         width: '100%',
     },
@@ -67,4 +66,10 @@ export const homeScreenStyle = StyleSheet.create({
         fontSize: 14,
         fontFamily: typography.geologicaRegular,
     },
+    dayContent: {
+        flexDirection: 'column',
+        paddingHorizontal: 20,
+        justifyContent: "flex-start",
+        alignItems: "center",
+    }
 });

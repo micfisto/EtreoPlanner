@@ -34,6 +34,7 @@ export enum UserStatus {
 
 export enum EventTimeStatus {
     Past = 'Past',
+    InProgress = 'InProgress',
     Upcoming = 'Upcoming',
     Later = 'Later',
 }
