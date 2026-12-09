@@ -3,9 +3,15 @@ export type IsoDateString = string;
 export type TimeSpanString = string;
 
 export enum Mood {
-    Bad = 'Bad',
-    NotBad = 'NotBad',
-    Good = 'Good',
+    Angry = 'Angry',
+    Stressed = 'Stressed',
+    Sad = 'Sad',
+    Tired = 'Tired',
+    Neutral = 'Neutral',
+    Calm = 'Calm',
+    Happy = 'Happy',
+    Satisfied = 'Satisfied',
+    Proud = 'Proud',
 }
 
 export enum PlannedTaskStatus {

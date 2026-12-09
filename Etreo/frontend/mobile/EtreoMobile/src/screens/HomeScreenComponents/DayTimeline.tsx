@@ -1,22 +1,19 @@
 import React, {useMemo, useState} from "react";
 import {
-    Modal,
     Pressable,
     Text,
-    TextInput,
     View,
 } from "react-native";
 import {AgendaItem} from "../../dto/AgendaItem";
-import {Mood, TaskPriority, TimeSpanString} from "../../dto/Enums";
+import {TaskPriority, TimeSpanString} from "../../dto/Enums";
 import {CompletionDetailsDto} from "../../dto/PlannedTask.dto";
 import {dayTimelineI18n as content, tr} from "../../i18n/DayTimeline.i18n";
 import {AgendaItemModal} from "../../i18n/AgendaItemModal.i18n";
 import {Lang} from "../../i18n/i18n";
-import {colors} from "../../styles/global";
-import {AddAgendaItemModalStyles} from "../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
 import {dayTimelineStyles as styles} from "../../styles/screens/HomeScreen/DayTimeline.styles";
 import {isAllDayAgendaItem} from "../../utils/agendaHelpers";
 import {TimelineItemPill} from "./TimelineItemPill";
+import {TaskCompletionModal} from "./agenda/TaskCompletionModal";
 
 const BREAK_THRESHOLD_MINUTES = 30;
 const ITEM_GAP = 20;
@@ -62,13 +59,6 @@ function parseTimeSpanMinutes(span: TimeSpanString | null | undefined): number |
     );
 }
 
-function minutesToTimeSpan(totalMinutes: number): TimeSpanString {
-    const safe = Math.max(0, Math.round(totalMinutes));
-    const hours = Math.floor(safe / 60);
-    const mins = safe % 60;
-    return `${String(hours).padStart(2, "0")}:${String(mins).padStart(2, "0")}:00`;
-}
-
 function formatDurationShort(totalMinutes: number, lang: Lang): string {
     const hours = Math.floor(totalMinutes / 60);
     const mins = totalMinutes % 60;
@@ -94,9 +84,10 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                                                             onReopenTask,
                                                             onPressBreakSlot,
                                                         }) => {
-    const [completingTaskId, setCompletingTaskId] = useState<string | null>(null);
-    const [minutesInput, setMinutesInput] = useState<string>("30");
-    const [selectedMood, setSelectedMood] = useState<Mood | null>(Mood.NotBad);
+    const [completionTask, setCompletionTask] = useState<{
+        taskId: string;
+        estimatedMinutes: number;
+    } | null>(null);
 
     const {timedSorted, allDaySorted} = useMemo(() => {
         const timed: AgendaItem[] = [];
@@ -138,33 +129,28 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
 
     const openCompletionModal = (taskId: string, estimatedSpan?: TimeSpanString | null) => {
         const estMins = parseTimeSpanMinutes(estimatedSpan);
-        setMinutesInput(estMins && estMins > 0 ? String(estMins) : "30");
-        setSelectedMood(Mood.NotBad);
-        setCompletingTaskId(taskId);
+        setCompletionTask({
+            taskId,
+            estimatedMinutes: estMins && estMins > 0 ? estMins : 30,
+        });
     };
 
-    const handleConfirmCompletion = () => {
-        if (!completingTaskId) return;
-        const parsedMinutes = Number(minutesInput);
-        const actualDuration =
-            Number.isFinite(parsedMinutes) && parsedMinutes > 0
-                ? minutesToTimeSpan(parsedMinutes)
-                : null;
-
-        onCompleteTask(completingTaskId, {
-            actualDuration,
-            mood: selectedMood,
+    const handleCompleteTask = (details: CompletionDetailsDto) => {
+        if (!completionTask) return;
+        onCompleteTask(completionTask.taskId, {
+            actualDuration: details.actualDuration,
+            mood: details.mood,
         });
-        setCompletingTaskId(null);
+        setCompletionTask(null);
     };
 
     const handleSkipCompletion = () => {
-        if (!completingTaskId) return;
-        onCompleteTask(completingTaskId, {
+        if (!completionTask) return;
+        onCompleteTask(completionTask.taskId, {
             actualDuration: null,
             mood: null,
         });
-        setCompletingTaskId(null);
+        setCompletionTask(null);
     };
 
     return (
@@ -302,85 +288,13 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                 </View>
             )}
 
-            <Modal
-                visible={completingTaskId !== null}
-                transparent
-                animationType="fade"
-                onRequestClose={handleSkipCompletion}
-            >
-                <View style={AddAgendaItemModalStyles.container}>
-                    <View style={AddAgendaItemModalStyles.modalCard}>
-                        <Text style={AddAgendaItemModalStyles.title}>
-                            {tr(content.completionTitle, lang)}
-                        </Text>
-
-                        <Text style={styles.timeRangeText}>
-                            {tr(content.actualDurationLabel, lang)}
-                        </Text>
-                        <TextInput
-                            value={minutesInput}
-                            onChangeText={setMinutesInput}
-                            keyboardType="number-pad"
-                            placeholderTextColor={colors.greyMain}
-                            style={{
-                                backgroundColor: colors.cream,
-                                color: colors.greyMain,
-                                borderRadius: 10,
-                                paddingHorizontal: 12,
-                                paddingVertical: 8,
-                                marginBottom: 12,
-                            }}
-                        />
-
-                        <Text style={styles.timeRangeText}>
-                            {tr(content.moodLabel, lang)}
-                        </Text>
-                        <View style={[styles.priorityTrack, {marginBottom: 16}]}>
-                            {Object.values(Mood).map((moodItem) => {
-                                const active = selectedMood === moodItem;
-                                return (
-                                    <Pressable
-                                        key={moodItem}
-                                        onPress={() => setSelectedMood(moodItem)}
-                                        style={[
-                                            styles.prioritySegment,
-                                            active && styles.prioritySegmentActive,
-                                        ]}
-                                    >
-                                        <Text
-                                            style={[
-                                                styles.prioritySegmentText,
-                                                active && styles.prioritySegmentTextActive,
-                                            ]}
-                                        >
-                                            {tr(content.moods[moodItem], lang)}
-                                        </Text>
-                                    </Pressable>
-                                );
-                            })}
-                        </View>
-
-                        <View style={AddAgendaItemModalStyles.buttonsContainer}>
-                            <Pressable
-                                style={AddAgendaItemModalStyles.cancelButton}
-                                onPress={handleSkipCompletion}
-                            >
-                                <Text style={AddAgendaItemModalStyles.cancelButtonText}>
-                                    {tr(content.skipCompletion, lang)}
-                                </Text>
-                            </Pressable>
-                            <Pressable
-                                style={AddAgendaItemModalStyles.saveButton}
-                                onPress={handleConfirmCompletion}
-                            >
-                                <Text style={AddAgendaItemModalStyles.saveButtonText}>
-                                    {tr(content.saveCompletion, lang)}
-                                </Text>
-                            </Pressable>
-                        </View>
-                    </View>
-                </View>
-            </Modal>
+            <TaskCompletionModal
+                visible={completionTask !== null}
+                lang={lang}
+                estimatedMinutes={completionTask?.estimatedMinutes ?? null}
+                onComplete={handleCompleteTask}
+                onClose={handleSkipCompletion}
+            />
         </View>
     );
 };

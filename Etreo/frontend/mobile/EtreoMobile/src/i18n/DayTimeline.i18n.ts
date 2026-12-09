@@ -1,4 +1,4 @@
-import { TaskPriority, Mood } from '../dto/Enums';
+import { TaskPriority } from '../dto/Enums';
 import { Lang, LocalizedText } from './i18n';
 
 export const dayTimelineI18n = {
@@ -39,40 +39,6 @@ export const dayTimelineI18n = {
             ru: 'Не срочно и не важно',
             en: 'Neither urgent nor important',
         },
-    },
-    completionTitle: {
-        ru: 'Задача выполнена',
-        en: 'Task completed',
-    },
-    actualDurationLabel: {
-        ru: 'Реальное время (мин)',
-        en: 'Actual time (min)',
-    },
-    moodLabel: {
-        ru: 'Эмоция от задачи',
-        en: 'Mood after task',
-    },
-    moods: {
-        [Mood.Bad]: {
-            ru: 'Тяжело / плохо',
-            en: 'Bad',
-        },
-        [Mood.NotBad]: {
-            ru: 'Нормально',
-            en: 'Not bad',
-        },
-        [Mood.Good]: {
-            ru: 'Отлично',
-            en: 'Good',
-        },
-    },
-    saveCompletion: {
-        ru: 'Сохранить',
-        en: 'Save',
-    },
-    skipCompletion: {
-        ru: 'Пропустить',
-        en: 'Skip',
     },
     deadlineToday: {
         ru: 'Дедлайн сегодня',
