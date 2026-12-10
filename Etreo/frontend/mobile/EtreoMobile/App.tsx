@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "./src/screens/AuthScreen";
@@ -11,6 +11,27 @@ import { getDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
 import { colors } from "./src/styles/global";
+import { AgendaItem } from "./src/dto/AgendaItem";
+import { CompletionDetailsDto, PlannedTaskRequestDto, UpdatePlannedTaskDto } from "./src/dto/PlannedTask.dto";
+import { EventRequestDto } from "./src/dto/Event.dto";
+import { ReminderRequestDto } from "./src/dto/Reminder.dto";
+import { PlannedTaskStatus, TaskPriority } from "./src/dto/Enums";
+import {
+    createEvent,
+    createPlannedTask,
+    createReminder,
+    completePlannedTask,
+    deleteEvent,
+    deletePlannedTask,
+    deleteReminder,
+    listEvents,
+    listPlannedTasks,
+    listReminders,
+    reopenPlannedTask,
+    updateEvent,
+    updatePlannedTask,
+    updateReminder,
+} from "./src/db/agendaRepository";
 
 const TABS: AppTab[] = ["profile", "schedule", "assistant"];
 
@@ -25,6 +46,7 @@ export default function App() {
     const [isAuthenticated, setIsAuthenticated] = useState(false);
 
     const [activeTab, setActiveTab] = useState<AppTab>("schedule");
+    const [agendaItems, setAgendaItems] = useState<AgendaItem[] | undefined>(undefined);
 
     const activeIndex = TABS.indexOf(activeTab);
     const activeIndexRef = useRef(activeIndex);
@@ -74,6 +96,192 @@ export default function App() {
         [translateX]
     );
 
+    const loadAgenda = useCallback(async () => {
+        try {
+            const [tasks, events, reminders] = await Promise.all([
+                listPlannedTasks(),
+                listEvents(),
+                listReminders(),
+            ]);
+            setAgendaItems([
+                ...tasks.map((data) => ({ kind: "Task" as const, data })),
+                ...events.map((data) => ({ kind: "Event" as const, data })),
+                ...reminders.map((data) => ({ kind: "Reminder" as const, data })),
+            ]);
+        } catch (error) {
+            console.error("Failed to load agenda", error);
+        }
+    }, []);
+
+    useEffect(() => {
+        if (isAuthenticated) {
+            loadAgenda();
+        }
+    }, [isAuthenticated, loadAgenda]);
+
+    const handleCreateTask = useCallback(async (dto: PlannedTaskRequestDto) => {
+        try {
+            const created = await createPlannedTask(dto);
+            setAgendaItems((prev) =>
+                prev
+                    ? [...prev, { kind: "Task" as const, data: created }]
+                    : [{ kind: "Task" as const, data: created }]
+            );
+            return true;
+        } catch (error) {
+            console.error("Failed to create task", error);
+            return false;
+        }
+    }, []);
+
+    const handleUpdateTask = useCallback(async (id: string, dto: UpdatePlannedTaskDto) => {
+        try {
+            await updatePlannedTask(id, dto);
+        } catch (error) {
+            console.error("Failed to update task", error);
+            return false;
+        }
+        setAgendaItems((prev) =>
+            prev?.map((entry) =>
+                entry.kind === "Task" && entry.data.id === id
+                    ? {
+                          ...entry,
+                          data: {
+                              ...entry.data,
+                              ...dto,
+                              priority: dto.priority ?? TaskPriority.NotUrgentNotImportant,
+                          },
+                      }
+                    : entry
+            )
+        );
+        return true;
+    }, []);
+
+    const handleCompleteTask = useCallback(async (taskId: string, details: CompletionDetailsDto) => {
+        try {
+            await completePlannedTask(taskId, details);
+        } catch (error) {
+            console.error("Failed to complete task", error);
+        }
+        setAgendaItems((prev) =>
+            prev?.map((entry) =>
+                entry.kind === "Task" && entry.data.id === taskId
+                    ? {
+                          ...entry,
+                          data: {
+                              ...entry.data,
+                              status: PlannedTaskStatus.Completed,
+                              actualDuration: details.actualDuration,
+                              mood: details.mood,
+                          },
+                      }
+                    : entry
+            )
+        );
+    }, []);
+
+    const handleReopenTask = useCallback(async (taskId: string) => {
+        try {
+            await reopenPlannedTask(taskId);
+        } catch (error) {
+            console.error("Failed to reopen task", error);
+        }
+        setAgendaItems((prev) =>
+            prev?.map((entry) =>
+                entry.kind === "Task" && entry.data.id === taskId
+                    ? {
+                          ...entry,
+                          data: {
+                              ...entry.data,
+                              status: PlannedTaskStatus.Active,
+                              actualDuration: null,
+                              mood: null,
+                          },
+                      }
+                    : entry
+            )
+        );
+    }, []);
+
+    const handleCreateEvent = useCallback(async (dto: EventRequestDto) => {
+        try {
+            const created = await createEvent(dto);
+            setAgendaItems((prev) =>
+                prev
+                    ? [...prev, { kind: "Event" as const, data: created }]
+                    : [{ kind: "Event" as const, data: created }]
+            );
+        } catch (error) {
+            console.error("Failed to create event", error);
+        }
+    }, []);
+
+    const handleUpdateEvent = useCallback(async (id: string, dto: EventRequestDto) => {
+        try {
+            await updateEvent(id, dto);
+        } catch (error) {
+            console.error("Failed to update event", error);
+        }
+        setAgendaItems((prev) =>
+            prev?.map((entry) =>
+                entry.kind === "Event" && entry.data.id === id
+                    ? { ...entry, data: { ...entry.data, ...dto } }
+                    : entry
+            )
+        );
+    }, []);
+
+    const handleCreateReminder = useCallback(async (dto: ReminderRequestDto) => {
+        try {
+            const created = await createReminder(dto);
+            setAgendaItems((prev) =>
+                prev
+                    ? [...prev, { kind: "Reminder" as const, data: created }]
+                    : [{ kind: "Reminder" as const, data: created }]
+            );
+        } catch (error) {
+            console.error("Failed to create reminder", error);
+        }
+    }, []);
+
+    const handleUpdateReminder = useCallback(async (id: string, dto: ReminderRequestDto) => {
+        try {
+            await updateReminder(id, dto);
+        } catch (error) {
+            console.error("Failed to update reminder", error);
+        }
+        setAgendaItems((prev) =>
+            prev?.map((entry) =>
+                entry.kind === "Reminder" && entry.data.id === id
+                    ? { ...entry, data: { ...entry.data, ...dto } }
+                    : entry
+            )
+        );
+    }, []);
+
+    const handleDeleteItem = useCallback(async (item: AgendaItem) => {
+        try {
+            if (item.kind === "Task") await deletePlannedTask(item.data.id);
+            else if (item.kind === "Event") await deleteEvent(item.data.id);
+            else await deleteReminder(item.data.id);
+        } catch (error) {
+            console.error("Failed to delete item", error);
+        }
+        setAgendaItems((prev) => prev?.filter((entry) => entry.data.id !== item.data.id));
+    }, []);
+
+    const assistantTasks = useMemo(
+        () =>
+            (agendaItems ?? [])
+                .filter(
+                    (item): item is Extract<AgendaItem, { kind: "Task" }> =>
+                        item.kind === "Task"
+                )
+                .map((item) => item.data),
+        [agendaItems]
+    );
+
     if (!fontsLoaded || isCheckingAuth) {
         return null;
     }
@@ -105,10 +313,29 @@ export default function App() {
                         <ProfileScreen />
                     </View>
                     <View style={{ width: screenWidth, flex: 1 }}>
-                        <HomeScreen lang={lang} onPressAssistant={() => handleSelectTab("assistant")} />
+                        <HomeScreen
+                            lang={lang}
+                            items={agendaItems}
+                            onPressAssistant={() => handleSelectTab("assistant")}
+                            onCreateTask={handleCreateTask}
+                            onUpdateTask={handleUpdateTask}
+                            onCompleteTask={handleCompleteTask}
+                            onReopenTask={handleReopenTask}
+                            onCreateEvent={handleCreateEvent}
+                            onUpdateEvent={handleUpdateEvent}
+                            onCreateReminder={handleCreateReminder}
+                            onUpdateReminder={handleUpdateReminder}
+                            onDeleteItem={handleDeleteItem}
+                        />
                     </View>
                     <View style={{ width: screenWidth, flex: 1 }}>
-                        <AssistantScreen />
+                        <AssistantScreen
+                            lang={lang}
+                            tasks={assistantTasks}
+                            onCreateTask={handleCreateTask}
+                            onUpdateTask={handleUpdateTask}
+                            onOpenSchedule={() => handleSelectTab("schedule")}
+                        />
                     </View>
                 </Animated.View>
 
