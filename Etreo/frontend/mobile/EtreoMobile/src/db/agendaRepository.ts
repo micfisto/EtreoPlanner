@@ -1,5 +1,6 @@
 import { getDatabase } from './database';
 import {
+    CompletionDetailsDto,
     PlannedTaskRequestDto,
     PlannedTaskResponseDto,
     UpdatePlannedTaskDto,
@@ -10,6 +11,7 @@ import {
     Mood,
     PlannedTaskStatus,
     TaskPriority,
+    TimeSpanString,
 } from '../dto/Enums';
 import {
     enqueueOperation,
@@ -84,6 +86,22 @@ function nextSyncStatus(current: SyncStatus, change: 'create' | 'update' | 'dele
     }
     if (current === 'pending_create') return 'pending_create';
     return change === 'create' ? 'pending_create' : 'pending_update';
+}
+
+function eventDurationFromDto(dto: EventRequestDto): TimeSpanString | null {
+    if (!dto.endAt) return null;
+    const start = new Date(dto.startAt).getTime();
+    const end = new Date(dto.endAt).getTime();
+    if (Number.isNaN(start) || Number.isNaN(end)) return null;
+    const totalMinutes = Math.round((end - start) / 60_000);
+    if (totalMinutes <= 0) return null;
+    const days = Math.floor(totalMinutes / (24 * 60));
+    const remainder = totalMinutes % (24 * 60);
+    const hours = Math.floor(remainder / 60);
+    const minutes = remainder % 60;
+    const hh = String(hours).padStart(2, '0');
+    const mm = String(minutes).padStart(2, '0');
+    return days > 0 ? `${days}.${hh}:${mm}:00` : `${hh}:${mm}:00`;
 }
 
 function rowToTask(row: PlannedTaskRow): PlannedTaskResponseDto {
@@ -240,6 +258,28 @@ export async function deletePlannedTask(id: string): Promise<void> {
     await enqueueOperation('task', id, 'delete', null);
 }
 
+export async function completePlannedTask(id: string, details: CompletionDetailsDto): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+        `UPDATE planned_tasks SET
+            status = ?, actualDuration = ?, mood = ?,
+            localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ?`,
+        [PlannedTaskStatus.Completed, details.actualDuration, details.mood, nowIso(), id]
+    );
+}
+
+export async function reopenPlannedTask(id: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+        `UPDATE planned_tasks SET
+            status = ?, actualDuration = NULL, mood = NULL,
+            localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ?`,
+        [PlannedTaskStatus.Active, nowIso(), id]
+    );
+}
+
 // ---------- Events ----------
 
 export async function listEvents(): Promise<EventResponseDto[]> {
@@ -270,13 +310,14 @@ export async function createEvent(
         `INSERT INTO events
             (id, userId, title, startAt, endAt, duration, location, description,
              iconCode, colorCode, syncStatus, localVersion, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 'pending_create', 1, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_create', 1, ?, ?)`,
         [
             id,
             userId,
             dto.title,
             dto.startAt,
             dto.endAt,
+            eventDurationFromDto(dto),
             dto.location,
             dto.description,
             dto.iconCode,
@@ -299,7 +340,7 @@ export async function updateEvent(id: string, dto: EventRequestDto): Promise<voi
     const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE events SET
-            title = ?, startAt = ?, endAt = ?, location = ?, description = ?,
+            title = ?, startAt = ?, endAt = ?, duration = ?, location = ?, description = ?,
             iconCode = ?, colorCode = ?,
             syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
          WHERE id = ?`,
@@ -307,6 +348,7 @@ export async function updateEvent(id: string, dto: EventRequestDto): Promise<voi
             dto.title,
             dto.startAt,
             dto.endAt,
+            eventDurationFromDto(dto),
             dto.location,
             dto.description,
             dto.iconCode,
