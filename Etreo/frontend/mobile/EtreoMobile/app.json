@@ -29,6 +29,11 @@
         "expo-secure-store"
       ],
       "package": "com.anonymous.EtreoMobile"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "c4fc6410-61d9-4ab9-b5b4-d69dce0efa48"
+      }
     }
   }
 }
