@@ -21,3 +21,4 @@ docs/*
 
 **/.env
 **/appsettings.Development.json
+cascade_rules.txt
