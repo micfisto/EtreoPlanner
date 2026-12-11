@@ -7,7 +7,8 @@ import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { AssistantScreen } from "./src/screens/AssistantScreen";
 import { AppTab, BottomNavBar } from "./src/screens/components/BottomNavBar";
 import { getAccessToken } from "./src/storage/authStorage";
-import { getDatabase } from "./src/db/database";
+import * as SecureStore from "expo-secure-store";
+import { getDatabase, resetDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
 import { colors } from "./src/styles/global";
@@ -55,9 +56,21 @@ export default function App() {
     const translateX = useRef(new Animated.Value(-activeIndex * screenWidth)).current;
 
     useEffect(() => {
-        getDatabase().catch((error) => {
-            console.error("Failed to initialize local database", error);
-        });
+        const WIPE_FLAG_KEY = "etreo-db-wipe-v1";
+        (async () => {
+            try {
+                const alreadyWiped = await SecureStore.getItemAsync(WIPE_FLAG_KEY);
+                if (!alreadyWiped) {
+                    await resetDatabase();
+                    await SecureStore.setItemAsync(WIPE_FLAG_KEY, "1");
+                }
+            } catch (error) {
+                console.error("Failed to reset local database", error);
+            }
+            await getDatabase().catch((error) => {
+                console.error("Failed to initialize local database", error);
+            });
+        })();
 
         const checkStoredSession = async () => {
             try {
