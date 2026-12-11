@@ -95,6 +95,16 @@ async function migrateSchema(db: SQLite.SQLiteDatabase): Promise<void> {
     );
 }
 
+export async function resetDatabase(): Promise<void> {
+    const db = await getDatabase();
+    await db.execAsync(`
+        DELETE FROM planned_tasks;
+        DELETE FROM events;
+        DELETE FROM reminders;
+        DELETE FROM sync_queue;
+    `);
+}
+
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
