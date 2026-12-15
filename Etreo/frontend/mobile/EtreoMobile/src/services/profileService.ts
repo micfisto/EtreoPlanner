@@ -2,30 +2,38 @@ import { apiRequest } from '../api/client';
 import {
     clearAuthTokens,
     getRefreshToken,
+    getStoredUserId,
 } from '../storage/authStorage';
+import {
+    localChangePassword,
+    localUpdateProfile,
+} from './localAuth';
 import {
     ChangePasswordDto,
     UpdateUserProfileDto,
     UserResponseDto,
 } from '../dto/User.dto';
 
-const USER_PATH = '/api/User';
 const AUTH_PATH = '/api/Auth';
+
+async function requireUserId(): Promise<string> {
+    const userId = await getStoredUserId();
+    if (!userId) {
+        throw new Error('No authenticated user');
+    }
+    return userId;
+}
 
 export async function updateProfile(
     dto: UpdateUserProfileDto
 ): Promise<UserResponseDto> {
-    return apiRequest<UserResponseDto>('PUT', USER_PATH, dto);
+    return localUpdateProfile(await requireUserId(), dto);
 }
 
 export async function changePassword(
     dto: ChangePasswordDto
 ): Promise<UserResponseDto> {
-    return apiRequest<UserResponseDto>(
-        'POST',
-        `${USER_PATH}/change-password`,
-        dto
-    );
+    return localChangePassword(await requireUserId(), dto);
 }
 
 export async function logout(): Promise<void> {

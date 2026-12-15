@@ -19,7 +19,7 @@ import {
 } from "../utils/validation/authValidation";
 import VisibilityOnIcon from "../../assets/icons/visibility_on.svg";
 import VisibilityOffIcon from "../../assets/icons/visibility_off.svg";
-import {apiLogin, apiRegister} from '../api/authApi';
+import {localLogin, localRegister} from '../services/localAuth';
 import {ApiError} from '../api/client';
 import {saveAuthToken} from '../storage/authStorage';
 import {AuthResponseDto} from '../dto/User.dto';
@@ -84,11 +84,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         setServerError(null);
         try {
             const response = mode === 'login'
-                ? await apiLogin({
+                ? await localLogin({
                     loginOrEmail: loginOrEmail.trim(),
                     password: loginPassword,
                 })
-                : await apiRegister({
+                : await localRegister({
                     login: login.trim(),
                     username: name.trim().replace(/\s+/g, ' '),
                     password,
