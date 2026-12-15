@@ -2,7 +2,13 @@
 
 public enum Mood
 {
-    Bad,
-    NotBad,
-    Good
+    Angry,
+    Stressed,
+    Sad,
+    Tired,
+    Neutral,
+    Calm,
+    Happy,
+    Satisfied,
+    Proud
 }
