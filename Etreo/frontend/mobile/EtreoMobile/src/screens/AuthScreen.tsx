@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
+    ActivityIndicator,
     Animated, Keyboard,
     KeyboardAvoidingView,
     Platform, Pressable,
@@ -18,10 +19,14 @@ import {
 } from "../utils/validation/authValidation";
 import VisibilityOnIcon from "../../assets/icons/visibility_on.svg";
 import VisibilityOffIcon from "../../assets/icons/visibility_off.svg";
+import {apiLogin, apiRegister} from '../api/authApi';
+import {ApiError} from '../api/client';
+import {saveAuthToken} from '../storage/authStorage';
+import {AuthResponseDto} from '../dto/User.dto';
 
 interface AuthScreenProps {
     lang?: Lang;
-    onAuthSuccess?: (payload: { mode: AuthFormMode; identifier: string }) => void;
+    onAuthSuccess?: (response: AuthResponseDto) => void;
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -42,6 +47,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     const [confirmPassword, setConfirmPassword] = useState('');
 
     const [errors, setErrors] = useState<Record<string, string>>({});
+    const [serverError, setServerError] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
 
     const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -52,6 +58,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         setMode(nextMode);
         allErrorsRef.current = {};
         setErrors({});
+        setServerError(null);
         setShowLoginPassword(false);
         setShowRegisterPassword(false);
         setShowConfirmPassword(false);
@@ -74,11 +81,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         if (Object.keys(firstError).length > 0) return;
 
         setSubmitting(true);
+        setServerError(null);
         try {
-            onAuthSuccess?.({
-                mode,
-                identifier: mode === 'login' ? loginOrEmail.trim() : email.trim(),
-            });
+            const response = mode === 'login'
+                ? await apiLogin({
+                    loginOrEmail: loginOrEmail.trim(),
+                    password: loginPassword,
+                })
+                : await apiRegister({
+                    login: login.trim(),
+                    username: name.trim().replace(/\s+/g, ' '),
+                    password,
+                    email: email.trim().toLowerCase(),
+                });
+
+            await saveAuthToken(response.accessToken, response.refreshToken);
+            onAuthSuccess?.(response);
+        } catch (error) {
+            setServerError(resolveServerErrorMessage(error, lang));
         } finally {
             setSubmitting(false);
         }
@@ -135,6 +155,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }, [cardTranslateY]);
 
     const styles = authScreenStyle;
+
+    const resolveServerErrorMessage = (error: unknown, currentLang: Lang): string => {
+        const code = error instanceof ApiError ? error.message : '';
+        const mapped = (authScreenI18n.serverErrors as Record<string, { ru: string; en: string }>)[code];
+        return mapped ? mapped[currentLang] : authScreenI18n.serverError[currentLang];
+    };
+
+    const renderServerError = () =>
+        serverError ? <Text style={styles.serverError}>{serverError}</Text> : null;
+
+    const renderButtonContent = (text: string) =>
+        submitting
+            ? <ActivityIndicator color={colors.cream} size="small"/>
+            : <Text style={styles.primaryButtonText}>{text}</Text>;
 
     return (
         <KeyboardAvoidingView
@@ -213,9 +247,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             disabled={submitting}
                             onPress={handleSubmit}
                         >
-                            <Text style={styles.primaryButtonText}>{content.loginBtn[lang]}</Text>
+                            {renderButtonContent(content.loginBtn[lang])}
                         </Pressable>
 
+                        {renderServerError()}
 
                         <Pressable onPress={() => switchMode('register')}>
                             <Text style={styles.switchHint}>{content.registerLink[lang]}</Text>
@@ -355,10 +390,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                             disabled={submitting}
                             onPress={handleSubmit}
                         >
-                            <Text style={styles.primaryButtonText}>
-                                {content.registerBtn[lang]}
-                            </Text>
+                            {renderButtonContent(content.registerBtn[lang])}
                         </Pressable>
+
+                        {renderServerError()}
+
                         <Pressable onPress={() => switchMode('login')}>
                             <Text style={styles.switchHint}>{content.loginLink[lang]}</Text>
                         </Pressable>

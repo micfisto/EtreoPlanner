@@ -28,7 +28,7 @@ const LOGIN_REGEX = /^[a-z0-9_-]+$/;
 const USERNAME_REGEX = /^[a-zа-яA-ZА-ЯёЁ0-9 _-]+$/;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validateEmailValue(value: string, lang: Lang): string | undefined {
+export function validateEmailValue(value: string, lang: Lang): string | undefined {
     const trimmed = value.trim().toLowerCase();
 
     if (!trimmed)
@@ -40,7 +40,7 @@ function validateEmailValue(value: string, lang: Lang): string | undefined {
     return undefined;
 }
 
-function validatePasswordValue(value: string, lang: Lang): string | undefined {
+export function validatePasswordValue(value: string, lang: Lang): string | undefined {
     if (!value)
         return validationErrors.password.required[lang];
 
@@ -53,7 +53,7 @@ function validatePasswordValue(value: string, lang: Lang): string | undefined {
     return undefined;
 }
 
-function validateLoginValue(value: string, lang: Lang): string | undefined {
+export function validateLoginValue(value: string, lang: Lang): string | undefined {
     const trimmed = value.trim().toLowerCase();
 
     if (!trimmed)
@@ -71,7 +71,7 @@ function validateLoginValue(value: string, lang: Lang): string | undefined {
     return undefined;
 }
 
-function validateUsernameValue(value: string, lang: Lang): string | undefined {
+export function validateUsernameValue(value: string, lang: Lang): string | undefined {
     const normalized = value.trim().replace(/\s+/g, ' ');
 
     if (!normalized)

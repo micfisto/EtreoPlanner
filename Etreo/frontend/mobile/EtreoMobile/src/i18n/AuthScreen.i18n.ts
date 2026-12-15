@@ -21,4 +21,27 @@ export const authScreenI18n = {
         ru: "Нет аккаунта? Зарегистрироваться",
         en: "Don't have an account? Sign up"
     },
+
+    serverError: {
+        ru: "Не удалось выполнить запрос. Попробуйте позже.",
+        en: "Request failed. Please try again later."
+    },
+    serverErrors: {
+        'user.invalid_login_or_email': {
+            ru: "Неверный логин или email",
+            en: "Invalid login or email"
+        },
+        'user.invalid_password': {
+            ru: "Неверный пароль",
+            en: "Invalid password"
+        },
+        'user.login_exists': {
+            ru: "Этот логин уже занят",
+            en: "This login is already taken"
+        },
+        'user.email_exists': {
+            ru: "Этот email уже зарегистрирован",
+            en: "This email is already registered"
+        },
+    },
 } as const;

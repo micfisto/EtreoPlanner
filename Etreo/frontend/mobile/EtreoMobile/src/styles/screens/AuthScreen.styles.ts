@@ -87,5 +87,11 @@ export const authScreenStyle = StyleSheet.create({
         color: colors.greyMain,
         fontFamily: typography.geologicaRegular,
         fontSize: 14,
+    },
+    serverError: {
+        color: colors.red,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 13,
+        textAlign: 'center',
     }
 });
