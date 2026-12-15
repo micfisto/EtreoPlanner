@@ -178,11 +178,11 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                     colorCode,
                 };
 
-                if (mode === "edit" && task) {
-                    onUpdate?.(task.id, dto);
-                } else {
-                    onCreate?.(dto);
-                }
+                const result =
+                    mode === "edit" && task
+                        ? await onUpdate?.(task.id, dto)
+                        : await onCreate?.(dto);
+                if (result === false) return;
                 onClose();
             },
         }));
