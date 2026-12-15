@@ -7,7 +7,7 @@ import {
 import {AgendaItem} from "../../dto/AgendaItem";
 import {TaskPriority, TimeSpanString} from "../../dto/Enums";
 import {CompletionDetailsDto} from "../../dto/PlannedTask.dto";
-import {dayTimelineI18n as content, tr} from "../../i18n/DayTimeline.i18n";
+import {dayTimelineI18n as content, tr, trPlural} from "../../i18n/DayTimeline.i18n";
 import {AgendaItemModal} from "../../i18n/AgendaItemModal.i18n";
 import {Lang} from "../../i18n/i18n";
 import {dayTimelineStyles as styles} from "../../styles/screens/HomeScreen/DayTimeline.styles";
@@ -122,10 +122,8 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
     );
 
     const allDayTitle = capitalizeFirst(AgendaItemModal.fields.allDay[lang]);
-    const eventsTitle =
-        content.allDayEventsTitle[lang][allDayEvents.length === 1 ? "one" : "other"];
-    const tasksTitle =
-        content.allDayTasksTitle[lang][allDayTasks.length === 1 ? "one" : "other"];
+    const eventsTitle = trPlural(content.allDayEventsTitle, allDayEvents.length, lang);
+    const tasksTitle = trPlural(content.allDayTasksTitle, allDayTasks.length, lang);
 
     const openCompletionModal = (taskId: string, estimatedSpan?: TimeSpanString | null) => {
         const estMins = parseTimeSpanMinutes(estimatedSpan);

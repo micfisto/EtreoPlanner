@@ -45,14 +45,37 @@ export const dayTimelineI18n = {
         en: 'Deadline today',
     },
     allDayEventsTitle: {
-        ru: { one: 'Событие', other: 'События' },
+        ru: { one: 'Событие', few: 'События', many: 'Событий', other: 'События' },
         en: { one: 'Event', other: 'Events' },
     },
     allDayTasksTitle: {
-        ru: { one: 'Задача', other: 'Задачи' },
+        ru: { one: 'Задача', few: 'Задачи', many: 'Задач', other: 'Задачи' },
         en: { one: 'Task', other: 'Tasks' },
     },
 } satisfies Record<string, unknown>;
+
+export type PluralKey = 'one' | 'few' | 'many' | 'other';
+
+export function pluralKey(count: number, lang: Lang): PluralKey {
+    if (lang !== 'ru') {
+        return count === 1 ? 'one' : 'other';
+    }
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'one';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'few';
+    return 'many';
+}
+
+export function trPlural(
+    forms: Record<Lang, Partial<Record<PluralKey, string>>>,
+    count: number,
+    lang: Lang = 'ru'
+): string {
+    const localized = forms[lang];
+    const key = pluralKey(count, lang);
+    return localized[key] ?? localized.other ?? localized.one ?? '';
+}
 
 export function tr(text: LocalizedText, lang: Lang = 'ru'): string {
     return text[lang];

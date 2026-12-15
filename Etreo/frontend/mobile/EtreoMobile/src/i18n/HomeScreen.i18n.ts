@@ -9,7 +9,7 @@ export const homeScreen = {
     },
     emptyDayPlansTitle: {
         ru: 'Свободный день\n—\nредкая роскошь',
-        en: 'A free day is a\n—\nrare luxury',
+        en: 'A free day\n—\na rare luxury',
     },
     whatPlansTitle: {
         ru: 'Что по планам',
