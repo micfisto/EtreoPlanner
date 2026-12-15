@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, AppState, Easing, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import {HomeScreen} from "./src/screens/HomeScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { AssistantScreen } from "./src/screens/AssistantScreen";
 import { AppTab, BottomNavBar } from "./src/screens/components/BottomNavBar";
-import { getAccessToken, getStoredUserId, saveUserId } from "./src/storage/authStorage";
+import {clearAuthTokens, getAccessToken, getStoredUser, saveUser} from "./src/storage/authStorage";
 import { setOnSessionExpired } from "./src/api/client";
-import { flushSyncQueue } from "./src/db/syncEngine";
-import { getSyncStatus, SyncStatus } from "./src/db/syncStatus";
 import * as SecureStore from "expo-secure-store";
 import { getDatabase, resetDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
@@ -20,7 +18,7 @@ import { AuthResponseDto, UserResponseDto } from "./src/dto/User.dto";
 import { CompletionDetailsDto, PlannedTaskRequestDto, UpdatePlannedTaskDto } from "./src/dto/PlannedTask.dto";
 import { EventRequestDto } from "./src/dto/Event.dto";
 import { ReminderRequestDto } from "./src/dto/Reminder.dto";
-import { PlannedTaskStatus, TaskPriority } from "./src/dto/Enums";
+import { PlannedTaskStatus } from "./src/dto/Enums";
 import {
     createEvent,
     createPlannedTask,
@@ -50,34 +48,33 @@ export default function App() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [user, setUser] = useState<UserResponseDto | null>(null);
-    const [syncStatus, setSyncStatus] = useState<SyncStatus>("synchronized");
 
     const [activeTab, setActiveTab] = useState<AppTab>("schedule");
-    const [agendaItems, setAgendaItems] = useState<AgendaItem[] | undefined>(undefined);
+    const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
 
     const activeIndex = TABS.indexOf(activeTab);
     const activeIndexRef = useRef(activeIndex);
     activeIndexRef.current = activeIndex;
 
-    const isAuthenticatedRef = useRef(isAuthenticated);
-    isAuthenticatedRef.current = isAuthenticated;
     const userRef = useRef(user);
     userRef.current = user;
-    const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const translateX = useRef(new Animated.Value(-activeIndex * screenWidth)).current;
 
     useEffect(() => {
-        const WIPE_FLAG_KEY = "etreo-db-wipe-v1";
+        const WIPE_FLAG_KEY = "etreo-db-wipe-v2";
         (async () => {
-            try {
-                const alreadyWiped = await SecureStore.getItemAsync(WIPE_FLAG_KEY);
-                if (!alreadyWiped) {
-                    await resetDatabase();
-                    await SecureStore.setItemAsync(WIPE_FLAG_KEY, "1");
+
+            if (__DEV__) {
+                try {
+                    const alreadyWiped = await SecureStore.getItemAsync(WIPE_FLAG_KEY);
+                    if (!alreadyWiped) {
+                        await resetDatabase();
+                        await SecureStore.setItemAsync(WIPE_FLAG_KEY, "1");
+                    }
+                } catch (error) {
+                    console.error("Failed to reset local database", error);
                 }
-            } catch (error) {
-                console.error("Failed to reset local database", error);
             }
             await getDatabase().catch((error) => {
                 console.error("Failed to initialize local database", error);
@@ -86,8 +83,25 @@ export default function App() {
 
         const checkStoredSession = async () => {
             try {
-                const token = await getAccessToken();
-                setIsAuthenticated(Boolean(token));
+                const [token, storedUser] = await Promise.all([
+                    getAccessToken(),
+                    getStoredUser(),
+                ]);
+                if (token && storedUser?.id) {
+                    setUser(storedUser);
+                    setIsAuthenticated(true);
+                    return;
+                }
+                setUser(null);
+                setIsAuthenticated(false);
+                if (token || storedUser) {
+                    await clearAuthTokens();
+                }
+            } catch (error) {
+                console.error("Failed to restore session", error);
+                setUser(null);
+                setIsAuthenticated(false);
+                await clearAuthTokens().catch(() => {});
             } finally {
                 setIsCheckingAuth(false);
             }
@@ -121,12 +135,12 @@ export default function App() {
         [translateX]
     );
 
-    const loadAgenda = useCallback(async () => {
+    const loadAgenda = useCallback(async (userId: string) => {
         try {
             const [tasks, events, reminders] = await Promise.all([
-                listPlannedTasks(),
-                listEvents(),
-                listReminders(),
+                listPlannedTasks(userId),
+                listEvents(userId),
+                listReminders(userId),
             ]);
             setAgendaItems([
                 ...tasks.map((data) => ({ kind: "Task" as const, data })),
@@ -139,39 +153,11 @@ export default function App() {
     }, []);
 
     useEffect(() => {
-        if (isAuthenticated) {
-            loadAgenda();
+        const userId = user?.id;
+        if (isAuthenticated && userId) {
+            void loadAgenda(userId);
         }
-    }, [isAuthenticated, loadAgenda]);
-
-    const runSync = useCallback(async () => {
-        if (!isAuthenticatedRef.current) return;
-        setSyncStatus("synchronizing");
-        try {
-            await flushSyncQueue();
-            await loadAgenda();
-        } catch (error) {
-            console.error("Sync failed", error);
-        } finally {
-            setSyncStatus(await getSyncStatus().catch((): SyncStatus => "pending"));
-        }
-    }, [loadAgenda]);
-
-    const scheduleSync = useCallback(() => {
-        if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-        syncTimerRef.current = setTimeout(() => {
-            void runSync();
-        }, 1500);
-    }, [runSync]);
-
-    useEffect(() => {
-        if (!isAuthenticated) return;
-        void runSync();
-        const subscription = AppState.addEventListener("change", (state) => {
-            if (state === "active") void runSync();
-        });
-        return () => subscription.remove();
-    }, [isAuthenticated, runSync]);
+    }, [isAuthenticated, user?.id, loadAgenda]);
 
     useEffect(() => {
         setOnSessionExpired(() => {
@@ -182,14 +168,14 @@ export default function App() {
     }, []);
 
     const handleCreateTask = useCallback(async (dto: PlannedTaskRequestDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            const created = await createPlannedTask(dto, userRef.current?.id ?? "");
-            scheduleSync();
-            setAgendaItems((prev) =>
-                prev
-                    ? [...prev, { kind: "Task" as const, data: created }]
-                    : [{ kind: "Task" as const, data: created }]
-            );
+            const created = await createPlannedTask(dto, userId);
+            setAgendaItems((prev) => [
+                ...prev,
+                { kind: "Task" as const, data: created },
+            ]);
             return true;
         } catch (error) {
             console.error("Failed to create task", error);
@@ -198,22 +184,23 @@ export default function App() {
     }, []);
 
     const handleUpdateTask = useCallback(async (id: string, dto: UpdatePlannedTaskDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            await updatePlannedTask(id, dto);
-            scheduleSync();
+            await updatePlannedTask(id, userId, dto);
         } catch (error) {
             console.error("Failed to update task", error);
             return false;
         }
         setAgendaItems((prev) =>
-            prev?.map((entry) =>
+            prev.map((entry) =>
                 entry.kind === "Task" && entry.data.id === id
                     ? {
                           ...entry,
                           data: {
                               ...entry.data,
                               ...dto,
-                              priority: dto.priority ?? TaskPriority.NotUrgentNotImportant,
+                              priority: dto.priority ?? entry.data.priority,
                           },
                       }
                     : entry
@@ -223,14 +210,16 @@ export default function App() {
     }, []);
 
     const handleCompleteTask = useCallback(async (taskId: string, details: CompletionDetailsDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            await completePlannedTask(taskId, details);
-            scheduleSync();
+            await completePlannedTask(taskId, userId, details);
         } catch (error) {
             console.error("Failed to complete task", error);
+            return false;
         }
         setAgendaItems((prev) =>
-            prev?.map((entry) =>
+            prev.map((entry) =>
                 entry.kind === "Task" && entry.data.id === taskId
                     ? {
                           ...entry,
@@ -244,17 +233,20 @@ export default function App() {
                     : entry
             )
         );
+        return true;
     }, []);
 
     const handleReopenTask = useCallback(async (taskId: string) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            await reopenPlannedTask(taskId);
-            scheduleSync();
+            await reopenPlannedTask(taskId, userId);
         } catch (error) {
             console.error("Failed to reopen task", error);
+            return false;
         }
         setAgendaItems((prev) =>
-            prev?.map((entry) =>
+            prev.map((entry) =>
                 entry.kind === "Task" && entry.data.id === taskId
                     ? {
                           ...entry,
@@ -268,83 +260,97 @@ export default function App() {
                     : entry
             )
         );
+        return true;
     }, []);
 
     const handleCreateEvent = useCallback(async (dto: EventRequestDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            const created = await createEvent(dto, userRef.current?.id ?? "");
-            scheduleSync();
-            setAgendaItems((prev) =>
-                prev
-                    ? [...prev, { kind: "Event" as const, data: created }]
-                    : [{ kind: "Event" as const, data: created }]
-            );
+            const created = await createEvent(dto, userId);
+            setAgendaItems((prev) => [
+                ...prev,
+                { kind: "Event" as const, data: created },
+            ]);
+            return true;
         } catch (error) {
             console.error("Failed to create event", error);
+            return false;
         }
     }, []);
 
     const handleUpdateEvent = useCallback(async (id: string, dto: EventRequestDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            await updateEvent(id, dto);
-            scheduleSync();
+            await updateEvent(id, userId, dto);
         } catch (error) {
             console.error("Failed to update event", error);
+            return false;
         }
         setAgendaItems((prev) =>
-            prev?.map((entry) =>
+            prev.map((entry) =>
                 entry.kind === "Event" && entry.data.id === id
                     ? { ...entry, data: { ...entry.data, ...dto } }
                     : entry
             )
         );
+        return true;
     }, []);
 
     const handleCreateReminder = useCallback(async (dto: ReminderRequestDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            const created = await createReminder(dto, userRef.current?.id ?? "");
-            scheduleSync();
-            setAgendaItems((prev) =>
-                prev
-                    ? [...prev, { kind: "Reminder" as const, data: created }]
-                    : [{ kind: "Reminder" as const, data: created }]
-            );
+            const created = await createReminder(dto, userId);
+            setAgendaItems((prev) => [
+                ...prev,
+                { kind: "Reminder" as const, data: created },
+            ]);
+            return true;
         } catch (error) {
             console.error("Failed to create reminder", error);
+            return false;
         }
     }, []);
 
     const handleUpdateReminder = useCallback(async (id: string, dto: ReminderRequestDto) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            await updateReminder(id, dto);
-            scheduleSync();
+            await updateReminder(id, userId, dto);
         } catch (error) {
             console.error("Failed to update reminder", error);
+            return false;
         }
         setAgendaItems((prev) =>
-            prev?.map((entry) =>
+            prev.map((entry) =>
                 entry.kind === "Reminder" && entry.data.id === id
                     ? { ...entry, data: { ...entry.data, ...dto } }
                     : entry
             )
         );
+        return true;
     }, []);
 
     const handleDeleteItem = useCallback(async (item: AgendaItem) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
         try {
-            if (item.kind === "Task") await deletePlannedTask(item.data.id);
-            else if (item.kind === "Event") await deleteEvent(item.data.id);
-            else await deleteReminder(item.data.id);
-            scheduleSync();
+            if (item.kind === "Task") await deletePlannedTask(item.data.id, userId);
+            else if (item.kind === "Event") await deleteEvent(item.data.id, userId);
+            else await deleteReminder(item.data.id, userId);
         } catch (error) {
             console.error("Failed to delete item", error);
+            return false;
         }
-        setAgendaItems((prev) => prev?.filter((entry) => entry.data.id !== item.data.id));
+        setAgendaItems((prev) => prev.filter((entry) => entry.data.id !== item.data.id));
+        return true;
     }, []);
 
     const assistantTasks = useMemo(
         () =>
-            (agendaItems ?? [])
+            agendaItems
                 .filter(
                     (item): item is Extract<AgendaItem, { kind: "Task" }> =>
                         item.kind === "Task"
@@ -358,27 +364,31 @@ export default function App() {
     }
 
     const handleAuthSuccess = async (response: AuthResponseDto) => {
-        try {
-            const storedUserId = await getStoredUserId();
-            if (storedUserId && storedUserId !== response.user.id) {
-                // смена аккаунта — локальные данные предыдущего пользователя недопустимы
-                await resetDatabase();
-            }
-            await saveUserId(response.user.id);
-        } catch (error) {
-            console.error("Failed to prepare local data", error);
+        if (!response.user?.id) {
+            console.error("Auth response is missing user id");
+            return;
         }
+        await saveUser(response.user).catch((error) =>
+            console.error("Failed to save user session", error)
+        );
+        setAgendaItems([]);
         setUser(response.user);
         setIsAuthenticated(true);
     };
 
     const handleUserUpdate = (updated: UserResponseDto) => {
         setUser(updated);
+        void saveUser(updated).catch((error) =>
+            console.error("Failed to save user profile", error)
+        );
     };
 
     const handleLogout = () => {
         setUser(null);
         setIsAuthenticated(false);
+        void clearAuthTokens().catch((error) =>
+            console.error("Failed to clear session", error)
+        );
     };
 
     if (!isAuthenticated) {
@@ -412,7 +422,6 @@ export default function App() {
                     <View style={{ width: screenWidth, flex: 1 }}>
                         <HomeScreen
                             lang={lang}
-                            syncStatus={syncStatus}
                             items={agendaItems}
                             onPressAssistant={() => handleSelectTab("assistant")}
                             onCreateTask={handleCreateTask}

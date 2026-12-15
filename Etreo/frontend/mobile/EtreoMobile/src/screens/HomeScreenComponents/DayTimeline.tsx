@@ -41,8 +41,8 @@ interface DayTimelineProps {
     deadlineFacts?: AgendaItem[];
     lang?: Lang;
     onSelectItem: (item: AgendaItem) => void;
-    onCompleteTask: (taskId: string, details: CompletionDetailsDto) => void;
-    onReopenTask?: (taskId: string) => void;
+    onCompleteTask: (taskId: string, details: CompletionDetailsDto) => Promise<boolean | void> | boolean | void;
+    onReopenTask?: (taskId: string) => Promise<boolean | void> | boolean | void;
     onPressBreakSlot?: (suggestedStart: Date) => void;
 }
 
@@ -135,21 +135,23 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
         });
     };
 
-    const handleCompleteTask = (details: CompletionDetailsDto) => {
+    const handleCompleteTask = async (details: CompletionDetailsDto) => {
         if (!completionTask) return;
-        onCompleteTask(completionTask.taskId, {
+        const result = await onCompleteTask(completionTask.taskId, {
             actualDuration: details.actualDuration,
             mood: details.mood,
         });
+        if (result === false) return;
         setCompletionTask(null);
     };
 
-    const handleSkipCompletion = () => {
+    const handleSkipCompletion = async () => {
         if (!completionTask) return;
-        onCompleteTask(completionTask.taskId, {
+        const result = await onCompleteTask(completionTask.taskId, {
             actualDuration: null,
             mood: null,
         });
+        if (result === false) return;
         setCompletionTask(null);
     };
 

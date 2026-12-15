@@ -79,8 +79,8 @@ export interface EventModalProps {
     event?: EventResponseDto | null;
     lang: Lang;
     onClose: () => void;
-    onCreate?: (dto: EventRequestDto) => void;
-    onUpdate?: (id: string, dto: EventRequestDto) => void;
+    onCreate?: (dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdate?: (id: string, dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
 }
 
 function textLinesFromHeight(height: number): number {
@@ -166,7 +166,7 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
         const status = getEventTimeStatus(event?.startAt, event?.endAt, event?.duration);
 
         useImperativeHandle(ref, () => ({
-            submit: () => {
+            submit: async () => {
                 const resolvedEndAt = isAllDay ? null : endDate.toISOString();
 
                 const values: EventFormValues = {
@@ -203,11 +203,11 @@ export const EventModal = forwardRef<AgendaFormHandle, EventModalProps>(
                     colorCode,
                 };
 
-                if (mode === "edit" && event) {
-                    onUpdate?.(event.id, dto);
-                } else {
-                    onCreate?.(dto);
-                }
+                const result =
+                    mode === "edit" && event
+                        ? await onUpdate?.(event.id, dto)
+                        : await onCreate?.(dto);
+                if (result === false) return;
                 onClose();
             },
         }));

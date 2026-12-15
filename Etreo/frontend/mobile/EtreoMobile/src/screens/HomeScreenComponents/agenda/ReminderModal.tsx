@@ -29,8 +29,8 @@ export interface ReminderModalProps {
     reminder?: ReminderResponseDto | null;
     lang: Lang;
     onClose: () => void;
-    onCreate?: (dto: ReminderRequestDto) => void;
-    onUpdate?: (id: string, dto: ReminderRequestDto) => void;
+    onCreate?: (dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdate?: (id: string, dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
 }
 
 function textLinesFromHeight(height: number): number {
@@ -80,7 +80,7 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
         };
 
         useImperativeHandle(ref, () => ({
-            submit: () => {
+            submit: async () => {
                 const values: ReminderFormValues = {
                     title,
                     description,
@@ -104,11 +104,11 @@ export const ReminderModal = forwardRef<AgendaFormHandle, ReminderModalProps>(
                     colorCode,
                 };
 
-                if (mode === "edit" && reminder) {
-                    onUpdate?.(reminder.id, dto);
-                } else {
-                    onCreate?.(dto);
-                }
+                const result =
+                    mode === "edit" && reminder
+                        ? await onUpdate?.(reminder.id, dto)
+                        : await onCreate?.(dto);
+                if (result === false) return;
                 onClose();
             },
         }));

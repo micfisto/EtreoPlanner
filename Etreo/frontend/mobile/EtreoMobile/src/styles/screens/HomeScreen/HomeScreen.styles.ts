@@ -33,12 +33,6 @@ export const homeScreenStyle = StyleSheet.create({
         fontSize: 24,
         color: colors.cream,
     },
-    syncStatusText: {
-        fontFamily: typography.geologicaRegular,
-        fontSize: 11,
-        color: colors.beige,
-        opacity: 0.8,
-    },
     unscheduledDivider: {
         height: 1,
         backgroundColor: colors.cream,

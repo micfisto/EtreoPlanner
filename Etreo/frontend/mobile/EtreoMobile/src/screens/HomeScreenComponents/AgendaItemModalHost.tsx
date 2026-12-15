@@ -37,13 +37,13 @@ export interface AgendaItemModalHostProps {
     onClose: () => void;
     onChangeKind?: (kind: AgendaItemKind) => void;
     onSwitchToEdit?: () => void;
-    onCreateTask?: (dto: PlannedTaskRequestDto) => void;
-    onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => void;
-    onCreateEvent?: (dto: EventRequestDto) => void;
-    onUpdateEvent?: (id: string, dto: EventRequestDto) => void;
-    onCreateReminder?: (dto: ReminderRequestDto) => void;
-    onUpdateReminder?: (id: string, dto: ReminderRequestDto) => void;
-    onDeleteItem?: (item: AgendaItem) => void;
+    onCreateTask?: (dto: PlannedTaskRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => Promise<boolean | void> | boolean | void;
+    onCreateEvent?: (dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateEvent?: (id: string, dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
+    onCreateReminder?: (dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateReminder?: (id: string, dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
+    onDeleteItem?: (item: AgendaItem) => Promise<boolean | void> | boolean | void;
 }
 
 const KIND_TABS: { key: AgendaItemKind; compact: boolean }[] = [
@@ -147,9 +147,11 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
         if (activeKind === "reminder") reminderFormRef.current?.submit();
     };
 
-    const handleDeletePress = () => {
+    const handleDeletePress = async () => {
         if (!item) return;
-        onDeleteItem?.(item);
+        const result = await onDeleteItem?.(item);
+        if (result === false) return;
+        onClose();
     };
 
     const getHeaderText = () => {

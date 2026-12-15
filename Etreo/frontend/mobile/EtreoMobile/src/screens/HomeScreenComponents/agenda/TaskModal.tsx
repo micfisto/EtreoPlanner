@@ -38,7 +38,7 @@ import {
 } from "../../components/CustomAgendaPickers";
 
 export interface AgendaFormHandle {
-    submit: () => void;
+    submit: () => Promise<void>;
 }
 
 export interface TaskModalProps {
@@ -47,8 +47,8 @@ export interface TaskModalProps {
     task?: PlannedTaskResponseDto | null;
     lang: Lang;
     onClose: () => void;
-    onCreate?: (dto: PlannedTaskRequestDto) => void;
-    onUpdate?: (id: string, dto: UpdatePlannedTaskDto) => void;
+    onCreate?: (dto: PlannedTaskRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdate?: (id: string, dto: UpdatePlannedTaskDto) => Promise<boolean | void> | boolean | void;
 }
 
 const PRIORITY_META: { value: TaskPriority; color: string }[] = [
@@ -86,7 +86,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
 
         const [hasStartAt, setHasStartAt] = useState<boolean>(() =>
-            mode === "create" ? false : Boolean(task?.startAt)
+            mode === "create" ? true : Boolean(task?.startAt)
         );
         const [startDate, setStartDate] = useState<Date>(() =>
             task?.startAt ? new Date(task.startAt) : new Date(selectedDate)
@@ -144,7 +144,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
             priorityOptions.find((p) => p.value === priority) ?? priorityOptions[3];
 
         useImperativeHandle(ref, () => ({
-            submit: () => {
+            submit: async () => {
                 const estimatedDuration =
                     totalMinutes > 0 ? formatMinutesToTimeSpan(totalMinutes) : null;
                 const deadlineIso = hasDeadline ? deadlineDate.toISOString() : null;

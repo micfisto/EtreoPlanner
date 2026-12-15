@@ -1,7 +1,6 @@
-import React, {useEffect, useMemo, useState} from "react";
+import React, {useMemo, useState} from "react";
 import {Pressable, ScrollView, Text, useWindowDimensions, View} from "react-native";
 import {AgendaItem} from "../dto/AgendaItem";
-import {PlannedTaskStatus, TaskPriority} from "../dto/Enums";
 import {EventRequestDto} from "../dto/Event.dto";
 import {
     CompletionDetailsDto,
@@ -9,7 +8,6 @@ import {
     UpdatePlannedTaskDto,
 } from "../dto/PlannedTask.dto";
 import {ReminderRequestDto} from "../dto/Reminder.dto";
-import {SyncStatus} from "../db/syncStatus";
 import {homeScreen as content} from "../i18n/HomeScreen.i18n";
 import {Lang} from "../i18n/i18n";
 import {homeScreenStyle as styles} from "../styles/screens/HomeScreen/HomeScreen.styles";
@@ -26,21 +24,20 @@ import {WeekHeader} from "./HomeScreenComponents/WeekHeader";
 import {HighlightSlider} from "./HomeScreenComponents/HighlightSlider";
 
 interface HomeScreenProps {
-    items?: AgendaItem[];
+    items: AgendaItem[];
     lang?: Lang;
-    syncStatus?: SyncStatus;
     onOpenCalendar?: () => void;
     onOpenAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
     onPressAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
-    onCreateTask?: (dto: PlannedTaskRequestDto) => void;
-    onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => void;
-    onCompleteTask?: (taskId: string, details: CompletionDetailsDto) => void;
-    onReopenTask?: (taskId: string) => void;
-    onCreateEvent?: (dto: EventRequestDto) => void;
-    onUpdateEvent?: (id: string, dto: EventRequestDto) => void;
-    onCreateReminder?: (dto: ReminderRequestDto) => void;
-    onUpdateReminder?: (id: string, dto: ReminderRequestDto) => void;
-    onDeleteItem?: (item: AgendaItem) => void;
+    onCreateTask?: (dto: PlannedTaskRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => Promise<boolean | void> | boolean | void;
+    onCompleteTask?: (taskId: string, details: CompletionDetailsDto) => Promise<boolean | void> | boolean | void;
+    onReopenTask?: (taskId: string) => Promise<boolean | void> | boolean | void;
+    onCreateEvent?: (dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateEvent?: (id: string, dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
+    onCreateReminder?: (dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
+    onUpdateReminder?: (id: string, dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
+    onDeleteItem?: (item: AgendaItem) => Promise<boolean | void> | boolean | void;
 }
 
 function startOfDay(date: Date): Date {
@@ -74,7 +71,6 @@ function getDayHeaderTitle(selectedDate: Date, lang: Lang): string {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
                                                           items,
                                                           lang = "ru",
-                                                          syncStatus = "synchronized",
                                                           onOpenCalendar,
                                                           onOpenAssistant,
                                                           onPressAssistant,
@@ -89,13 +85,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                                           onDeleteItem,
                                                       }) => {
         const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
-        const [localItems, setLocalItems] = useState<AgendaItem[]>(() => items ?? []);
-
-        useEffect(() => {
-            if (items !== undefined) {
-                setLocalItems(items);
-            }
-        }, [items]);
 
         const [modalVisible, setModalVisible] = useState(false);
         const [modalMode, setModalMode] = useState<AgendaModalMode>("create");
@@ -105,8 +94,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         const [calendarOpen, setCalendarOpen] = useState(false);
 
         const agenda = useMemo(
-            () => buildDayAgenda(localItems, selectedDate),
-            [localItems, selectedDate]
+            () => buildDayAgenda(items, selectedDate),
+            [items, selectedDate]
         );
 
         const {timedItems, allDayItems} = useMemo(
@@ -140,180 +129,53 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             setModalVisible(true);
         };
 
-        const handleCreateTask = (dto: PlannedTaskRequestDto) => {
-            onCreateTask?.(dto);
-            if (items === undefined) {
-                const created: AgendaItem = {
-                    kind: "Task",
-                    data: {
-                        id: `local-task-${Date.now()}`,
-                        userId: "local-user",
-                        title: dto.title,
-                        description: dto.description,
-                        deadline: dto.deadline,
-                        startAt: dto.startAt,
-                        estimatedDuration: dto.estimatedDuration,
-                        status: PlannedTaskStatus.Active,
-                        priority: dto.priority ?? TaskPriority.NotUrgentNotImportant,
-                        actualDuration: null,
-                        mood: null,
-                        iconCode: dto.iconCode,
-                        colorCode: dto.colorCode,
-                    },
-                };
-                setLocalItems((prev) => [...prev, created]);
-            }
+        const handleCreateTask = async (dto: PlannedTaskRequestDto) => {
+            const result = await onCreateTask?.(dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
-        const handleUpdateTask = (id: string, dto: UpdatePlannedTaskDto) => {
-            onUpdateTask?.(id, dto);
-            if (items === undefined) {
-                setLocalItems((prev) =>
-                    prev.map((entry) =>
-                        entry.kind === "Task" && entry.data.id === id
-                            ? {
-                                ...entry,
-                                data: {
-                                    ...entry.data,
-                                    ...dto,
-                                    priority: dto.priority ?? entry.data.priority,
-                                },
-                            }
-                            : entry
-                    )
-                );
-            }
+        const handleUpdateTask = async (id: string, dto: UpdatePlannedTaskDto) => {
+            const result = await onUpdateTask?.(id, dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
         const handleCompleteTask = (taskId: string, details: CompletionDetailsDto) => {
             onCompleteTask?.(taskId, details);
-            if (items === undefined) {
-                setLocalItems((prev) =>
-                    prev.map((entry) =>
-                        entry.kind === "Task" && entry.data.id === taskId
-                            ? {
-                                ...entry,
-                                data: {
-                                    ...entry.data,
-                                    status: PlannedTaskStatus.Completed,
-                                    actualDuration: details.actualDuration,
-                                    mood: details.mood,
-                                },
-                            }
-                            : entry
-                    )
-                );
-            }
         };
 
         const handleReopenTask = (taskId: string) => {
             onReopenTask?.(taskId);
-            if (items === undefined) {
-                setLocalItems((prev) =>
-                    prev.map((entry) =>
-                        entry.kind === "Task" && entry.data.id === taskId
-                            ? {
-                                ...entry,
-                                data: {
-                                    ...entry.data,
-                                    status: PlannedTaskStatus.Active,
-                                    actualDuration: null,
-                                    mood: null,
-                                },
-                            }
-                            : entry
-                    )
-                );
-            }
         };
 
-        const handleCreateEvent = (dto: EventRequestDto) => {
-            onCreateEvent?.(dto);
-            if (items === undefined) {
-                const durationMs = dto.endAt
-                    ? Math.max(0, new Date(dto.endAt).getTime() - new Date(dto.startAt).getTime())
-                    : 0;
-                const totalMins = Math.round(durationMs / 60_000);
-                const durationSpan =
-                    totalMins > 0
-                        ? `${String(Math.floor(totalMins / 60)).padStart(2, "0")}:${String(totalMins % 60).padStart(2, "0")}:00`
-                        : null;
-
-                const created: AgendaItem = {
-                    kind: "Event",
-                    data: {
-                        id: `local-event-${Date.now()}`,
-                        userId: "local-user",
-                        title: dto.title,
-                        startAt: dto.startAt,
-                        endAt: dto.endAt,
-                        duration: durationSpan,
-                        location: dto.location,
-                        description: dto.description,
-                        iconCode: dto.iconCode,
-                        colorCode: dto.colorCode,
-                    },
-                };
-                setLocalItems((prev) => [...prev, created]);
-            }
+        const handleCreateEvent = async (dto: EventRequestDto) => {
+            const result = await onCreateEvent?.(dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
-        const handleUpdateEvent = (id: string, dto: EventRequestDto) => {
-            onUpdateEvent?.(id, dto);
-            if (items === undefined) {
-                setLocalItems((prev) =>
-                    prev.map((entry) =>
-                        entry.kind === "Event" && entry.data.id === id
-                            ? {...entry, data: {...entry.data, ...dto}}
-                            : entry
-                    )
-                );
-            }
+        const handleUpdateEvent = async (id: string, dto: EventRequestDto) => {
+            const result = await onUpdateEvent?.(id, dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
-        const handleCreateReminder = (dto: ReminderRequestDto) => {
-            onCreateReminder?.(dto);
-            if (items === undefined) {
-                const created: AgendaItem = {
-                    kind: "Reminder",
-                    data: {
-                        id: `local-reminder-${Date.now()}`,
-                        userId: "local-user",
-                        title: dto.title,
-                        description: dto.description,
-                        remindAt: dto.remindAt,
-                        iconCode: dto.iconCode,
-                        colorCode: dto.colorCode,
-                    },
-                };
-                setLocalItems((prev) => [...prev, created]);
-            }
+        const handleCreateReminder = async (dto: ReminderRequestDto) => {
+            const result = await onCreateReminder?.(dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
-        const handleUpdateReminder = (id: string, dto: ReminderRequestDto) => {
-            onUpdateReminder?.(id, dto);
-            if (items === undefined) {
-                setLocalItems((prev) =>
-                    prev.map((entry) =>
-                        entry.kind === "Reminder" && entry.data.id === id
-                            ? {...entry, data: {...entry.data, ...dto}}
-                            : entry
-                    )
-                );
-            }
+        const handleUpdateReminder = async (id: string, dto: ReminderRequestDto) => {
+            const result = await onUpdateReminder?.(id, dto);
+            if (result === false) return;
             setModalVisible(false);
         };
 
-        const handleDeleteItem = (item: AgendaItem) => {
-            onDeleteItem?.(item);
-            if (items === undefined) {
-                setLocalItems((prev) => prev.filter((entry) => entry.data.id !== item.data.id));
-            }
+        const handleDeleteItem = async (item: AgendaItem) => {
+            const result = await onDeleteItem?.(item);
+            if (result === false) return;
             setModalVisible(false);
         };
 
@@ -336,10 +198,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             </Text>
                         </View>
                     )}
-
-                    <Text style={styles.syncStatusText}>
-                        {content.syncStatus[syncStatus][lang]}
-                    </Text>
                 </View>
 
                 {agenda.isEmpty ? (
