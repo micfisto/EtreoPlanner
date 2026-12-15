@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, {useEffect, useRef, useState} from "react";
 import {
     Animated,
     Modal,
@@ -8,19 +8,28 @@ import {
     Text,
     View,
 } from "react-native";
-import { SvgProps } from "react-native-svg";
-import { Mood, TimeSpanString } from "../../../dto/Enums";
-import { CompletionDetailsDto } from "../../../dto/PlannedTask.dto";
-import { taskCompletionModalI18n as content } from "../../../i18n/TaskCompletionModal.i18n";
-import { Lang } from "../../../i18n/i18n";
-import { colors } from "../../../styles/global";
+import {SvgProps} from "react-native-svg";
+import {Mood, TimeSpanString} from "../../../dto/Enums";
+import {CompletionDetailsDto} from "../../../dto/PlannedTask.dto";
+import {taskCompletionModalI18n as content} from "../../../i18n/TaskCompletionModal.i18n";
+import {Lang} from "../../../i18n/i18n";
+import {colors} from "../../../styles/global";
 import {
-    TASK_COMPLETION_MOOD_ITEM_WIDTH,
     TASK_COMPLETION_PAGE_WIDTH,
     TaskCompletionModalStyles as styles,
 } from "../../../styles/screens/HomeScreen/TaskCompletionModal.styles";
-import { HOURS_VALUES, MINUTES_VALUES, TimeWheel } from "../../components/TimeWheel";
+import {HOURS_VALUES, MINUTES_VALUES, TimeWheel} from "../../components/TimeWheel";
 import ArrowRightIcon from "../../../../assets/icons/arrow-right.svg";
+import CloseIcon from "../../../../assets/icons/close.svg";
+import MoodAngryIllustration from "../../../../assets/illustrations/mood_angry.svg";
+import MoodCalmIllustration from "../../../../assets/illustrations/mood_calm.svg";
+import MoodHappyIllustration from "../../../../assets/illustrations/mood_happy.svg";
+import MoodNeutralIllustration from "../../../../assets/illustrations/mood_neutral.svg";
+import MoodProudIllustration from "../../../../assets/illustrations/mood_proud.svg";
+import MoodSadIllustration from "../../../../assets/illustrations/mood_sad.svg";
+import MoodSatisfiedIllustration from "../../../../assets/illustrations/mood_satisfied.svg";
+import MoodStressedIllustration from "../../../../assets/illustrations/mood_stressed.svg";
+import MoodTiredIllustration from "../../../../assets/illustrations/mood_tired.svg";
 
 const MOOD_ORDER: Mood[] = [
     Mood.Angry,
@@ -35,7 +44,7 @@ const MOOD_ORDER: Mood[] = [
 ];
 
 const NEUTRAL_INDEX = MOOD_ORDER.indexOf(Mood.Neutral);
-const NEUTRAL_OFFSET = NEUTRAL_INDEX * TASK_COMPLETION_MOOD_ITEM_WIDTH;
+const NEUTRAL_OFFSET = NEUTRAL_INDEX * TASK_COMPLETION_PAGE_WIDTH;
 
 const MOOD_BACKGROUNDS: Record<Mood, string> = {
     [Mood.Angry]: colors.red,
@@ -46,19 +55,19 @@ const MOOD_BACKGROUNDS: Record<Mood, string> = {
     [Mood.Calm]: colors.lightBlue,
     [Mood.Happy]: colors.lightOrange,
     [Mood.Satisfied]: colors.lightGreen,
-    [Mood.Proud]: colors.lightViolet,
+    [Mood.Proud]: colors.lightYellow,
 };
 
 const MOOD_ILLUSTRATIONS: Record<Mood, React.FC<SvgProps> | null> = {
-    [Mood.Angry]: null,
-    [Mood.Sad]: null,
-    [Mood.Tired]: null,
-    [Mood.Stressed]: null,
-    [Mood.Neutral]: null,
-    [Mood.Calm]: null,
-    [Mood.Satisfied]: null,
-    [Mood.Happy]: null,
-    [Mood.Proud]: null,
+    [Mood.Angry]: MoodAngryIllustration,
+    [Mood.Sad]: MoodSadIllustration,
+    [Mood.Tired]: MoodTiredIllustration,
+    [Mood.Stressed]: MoodStressedIllustration,
+    [Mood.Neutral]: MoodNeutralIllustration,
+    [Mood.Calm]: MoodCalmIllustration,
+    [Mood.Satisfied]: MoodSatisfiedIllustration,
+    [Mood.Happy]: MoodHappyIllustration,
+    [Mood.Proud]: MoodProudIllustration,
 };
 
 function pad2(value: number): string {
@@ -75,7 +84,7 @@ export interface TaskCompletionModalProps {
     visible: boolean;
     lang: Lang;
     estimatedMinutes?: number | null;
-    onComplete: (details: CompletionDetailsDto) => void;
+    onComplete: (details: CompletionDetailsDto) => Promise<void> | void;
     onClose: () => void;
 }
 
@@ -123,12 +132,12 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
     }, [visible]);
 
     useEffect(() => {
-        const listener = moodScrollX.addListener(({ value }) => {
+        const listener = moodScrollX.addListener(({value}) => {
             const idx = Math.max(
                 0,
                 Math.min(
                     MOOD_ORDER.length - 1,
-                    Math.round(value / TASK_COMPLETION_MOOD_ITEM_WIDTH)
+                    Math.round(value / TASK_COMPLETION_PAGE_WIDTH)
                 )
             );
             setActiveMoodIndex((prev) => (prev === idx ? prev : idx));
@@ -138,7 +147,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
 
     const moodBackground = moodScrollX.interpolate({
         inputRange: MOOD_ORDER.map(
-            (_, index) => index * TASK_COMPLETION_MOOD_ITEM_WIDTH
+            (_, index) => index * TASK_COMPLETION_PAGE_WIDTH
         ),
         outputRange: MOOD_ORDER.map((mood) => MOOD_BACKGROUNDS[mood] ?? colors.cream),
         extrapolate: "clamp",
@@ -156,7 +165,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
     };
 
     const handleSkip = () => {
-        onComplete({ actualDuration: null, mood: null });
+        onComplete({actualDuration: null, mood: null});
     };
 
     const handleClose = () => {
@@ -182,17 +191,16 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
 
     const handleMoodItemPress = (index: number) => {
         moodListRef.current?.scrollTo({
-            x: index * TASK_COMPLETION_MOOD_ITEM_WIDTH,
+            x: index * TASK_COMPLETION_PAGE_WIDTH,
             animated: true,
         });
     };
 
     const activeMood = MOOD_ORDER[activeMoodIndex];
-    const ActiveMoodArt = MOOD_ILLUSTRATIONS[activeMood];
 
     const handleMoodScroll = Animated.event(
-        [{ nativeEvent: { contentOffset: { x: moodScrollX } } }],
-        { useNativeDriver: false }
+        [{nativeEvent: {contentOffset: {x: moodScrollX}}}],
+        {useNativeDriver: false}
     );
 
     const primaryActionTextColor =
@@ -213,7 +221,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                 <Animated.View
                     style={[
                         styles.card,
-                        { backgroundColor: cardBackground },
+                        {backgroundColor: cardBackground},
                     ]}
                 >
                     <View style={styles.header}>
@@ -221,10 +229,11 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                             {step === 2 && (
                                 <Pressable
                                     style={styles.headerSlot}
+                                    hitSlop={12}
                                     onPress={() => goToStep(1)}
                                     accessibilityLabel={content.actions.back[lang]}
                                 >
-                                    <View style={{ transform: [{ rotate: "180deg" }] }}>
+                                    <View style={{transform: [{rotate: "180deg"}]}}>
                                         <ArrowRightIcon
                                             width={16}
                                             height={16}
@@ -237,10 +246,15 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                         <View style={styles.headerSlot}>
                             <Pressable
                                 style={styles.headerSlot}
+                                hitSlop={12}
                                 onPress={handleClose}
                                 accessibilityLabel={content.actions.close[lang]}
                             >
-                                <Text style={styles.headerIconText}>×</Text>
+                                <CloseIcon
+                                    width={14}
+                                    height={14}
+                                    color={colors.greyMain}
+                                />
                             </Pressable>
                         </View>
                     </View>
@@ -283,30 +297,14 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                             </View>
                         ) : (
                             <View style={styles.stepContent}>
-                                <Text style={styles.moodLabel}>
-                                    {content.moods[activeMood][lang]}
-                                </Text>
-
-                                <View style={styles.moodArtSlot}>
-                                    {ActiveMoodArt ? (
-                                        <ActiveMoodArt width={100} height={100} />
-                                    ) : null}
-                                </View>
-
                                 <ScrollView
                                     ref={moodListRef}
                                     style={styles.moodCarousel}
                                     horizontal
                                     showsHorizontalScrollIndicator={false}
-                                    snapToInterval={TASK_COMPLETION_MOOD_ITEM_WIDTH}
+                                    snapToInterval={TASK_COMPLETION_PAGE_WIDTH}
                                     decelerationRate="fast"
                                     scrollEventThrottle={16}
-                                    contentContainerStyle={{
-                                        paddingHorizontal:
-                                            (TASK_COMPLETION_PAGE_WIDTH -
-                                                TASK_COMPLETION_MOOD_ITEM_WIDTH) /
-                                            2,
-                                    }}
                                     onLayout={() => {
                                         if (!hasInitializedMoodScrollRef.current) {
                                             hasInitializedMoodScrollRef.current = true;
@@ -320,25 +318,33 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                                     onMomentumScrollEnd={(event) => {
                                         const index = Math.round(
                                             event.nativeEvent.contentOffset.x /
-                                            TASK_COMPLETION_MOOD_ITEM_WIDTH
+                                            TASK_COMPLETION_PAGE_WIDTH
                                         );
                                         moodListRef.current?.scrollTo({
-                                            x: index * TASK_COMPLETION_MOOD_ITEM_WIDTH,
+                                            x: index * TASK_COMPLETION_PAGE_WIDTH,
                                             animated: true,
                                         });
                                     }}
                                 >
-                                    {MOOD_ORDER.map((mood, index) => (
-                                        <Pressable
-                                            key={mood}
-                                            style={styles.moodItem}
-                                            onPress={() => handleMoodItemPress(index)}
-                                        >
-                                            <Text style={styles.moodItemText}>
-                                                {content.moods[mood][lang]}
-                                            </Text>
-                                        </Pressable>
-                                    ))}
+                                    {MOOD_ORDER.map((mood, index) => {
+                                        const MoodArt = MOOD_ILLUSTRATIONS[mood];
+                                        return (
+                                            <Pressable
+                                                key={mood}
+                                                style={styles.moodPage}
+                                                onPress={() => handleMoodItemPress(index)}
+                                            >
+                                                <View style={styles.moodPageArt}>
+                                                    {MoodArt ? (
+                                                        <MoodArt width={110} height={110}/>
+                                                    ) : null}
+                                                </View>
+                                                <Text style={styles.moodPageLabel}>
+                                                    {content.moods[mood][lang]}
+                                                </Text>
+                                            </Pressable>
+                                        );
+                                    })}
                                 </ScrollView>
                             </View>
                         )}
@@ -346,7 +352,7 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
 
                     <View style={styles.buttonsContainer}>
                         <Pressable
-                            style={[styles.button, { backgroundColor: "transparent" }]}
+                            style={[styles.button, {backgroundColor: "transparent"}]}
                             onPress={handleSkip}
                         >
                             <Text style={styles.cancelButtonText}>
@@ -354,13 +360,13 @@ export const TaskCompletionModal: React.FC<TaskCompletionModalProps> = ({
                             </Text>
                         </Pressable>
                         <Pressable
-                            style={[styles.button, { backgroundColor: colors.greyMain }]}
+                            style={[styles.button, {backgroundColor: colors.greyMain}]}
                             onPress={handlePrimaryAction}
                         >
                             <Text
                                 style={[
                                     styles.saveButtonText,
-                                    { color: primaryActionTextColor },
+                                    {color: primaryActionTextColor},
                                 ]}
                             >
                                 {primaryActionLabel}

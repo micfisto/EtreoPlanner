@@ -5,7 +5,7 @@ export const colors = {
     lightGrey: '#88807D',
     cream: '#FFF2DE',
     beige: '#CDB7A0',
-    lightYellow: '#FFDC88',
+    lightYellow: '#E5B85C',
     yellow: '#F9B91D',
     lightOrange: '#FDB467',
     orange: '#FE7A25',

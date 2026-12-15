@@ -8,7 +8,6 @@ const SCREEN_WIDTH = Dimensions.get("window").width;
 export const TASK_COMPLETION_CARD_WIDTH = Math.min(SCREEN_WIDTH - 40, 360);
 export const TASK_COMPLETION_PAGE_WIDTH =
     TASK_COMPLETION_CARD_WIDTH - CARD_HORIZONTAL_PADDING * 2;
-export const TASK_COMPLETION_MOOD_ITEM_WIDTH = 64;
 
 const STEP_HEIGHT = CARD_HEIGHT - 50 - 32 - 64 - 36 - 30;
 
@@ -38,16 +37,10 @@ export const TaskCompletionModalStyles = StyleSheet.create({
         justifyContent: "space-between",
     },
     headerSlot: {
-        width: 44,
-        height: 44,
+        width: 16,
+        height: 16,
         alignItems: "center",
         justifyContent: "center",
-    },
-    headerIconText: {
-        fontFamily: typography.geologicaRegular,
-        fontSize: 22,
-        lineHeight: 24,
-        color: colors.greyMain,
     },
     titleArea: {
         height: 64,
@@ -96,7 +89,17 @@ export const TaskCompletionModalStyles = StyleSheet.create({
         lineHeight: 16,
         color: colors.greyMain,
     },
-    moodLabel: {
+    moodCarousel: {
+        width: "100%",
+        flexGrow: 1,
+    },
+    moodPage: {
+        width: TASK_COMPLETION_PAGE_WIDTH,
+        height: "100%",
+        alignItems: "center",
+        paddingBottom: 20,
+    },
+    moodPageLabel: {
         height: 24,
         fontFamily: typography.geologicaRegular,
         fontSize: 18,
@@ -104,29 +107,11 @@ export const TaskCompletionModalStyles = StyleSheet.create({
         color: colors.greyMain,
         textAlign: "center",
     },
-    moodArtSlot: {
-        width: 110,
-        height: 110,
-        alignItems: "center",
-        justifyContent: "center",
-    },
-    moodCarousel: {
+    moodPageArt: {
+        flex: 1,
         width: "100%",
-        height: 64,
-        flexGrow: 0,
-    },
-    moodItem: {
-        width: TASK_COMPLETION_MOOD_ITEM_WIDTH,
         alignItems: "center",
         justifyContent: "center",
-        paddingVertical: 6,
-    },
-    moodItemText: {
-        fontFamily: typography.geologicaRegular,
-        fontSize: 12,
-        lineHeight: 14,
-        color: colors.greyMain,
-        textAlign: "center",
     },
     buttonsContainer: {
         flexDirection: "row",
