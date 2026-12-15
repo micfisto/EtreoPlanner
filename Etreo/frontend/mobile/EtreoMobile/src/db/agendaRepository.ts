@@ -13,15 +13,8 @@ import {
     TaskPriority,
     TimeSpanString,
 } from '../dto/Enums';
-import {
-    enqueueOperation,
-    getOperationsForEntity,
-    QueueEntityType,
-    remapEntityId,
-    removeQueuedOperations,
-} from './syncQueue';
 
-export type SyncStatus = 'synced' | 'pending_create' | 'pending_update' | 'pending_delete';
+type SyncStatus = 'synced';
 
 interface SyncFields {
     syncStatus: SyncStatus;
@@ -80,14 +73,6 @@ function generateId(): string {
 
 function nowIso(): string {
     return new Date().toISOString();
-}
-
-function nextSyncStatus(current: SyncStatus, change: 'create' | 'update' | 'delete'): SyncStatus {
-    if (change === 'delete') {
-        return current === 'pending_create' ? 'pending_create' : 'pending_delete';
-    }
-    if (current === 'pending_create') return 'pending_create';
-    return change === 'create' ? 'pending_create' : 'pending_update';
 }
 
 function eventDurationFromDto(dto: EventRequestDto): TimeSpanString | null {
@@ -155,26 +140,27 @@ const ACTIVE_FILTER = "deletedAt IS NULL";
 
 // ---------- Planned Tasks ----------
 
-export async function listPlannedTasks(): Promise<PlannedTaskResponseDto[]> {
+export async function listPlannedTasks(userId: string): Promise<PlannedTaskResponseDto[]> {
     const db = await getDatabase();
     const rows = await db.getAllAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE ${ACTIVE_FILTER} ORDER BY startAt IS NULL, startAt ASC, deadline IS NULL, deadline ASC`
+        `SELECT * FROM planned_tasks WHERE userId = ? AND ${ACTIVE_FILTER} ORDER BY startAt IS NULL, startAt ASC, deadline IS NULL, deadline ASC`,
+        [userId]
     );
     return rows.map(rowToTask);
 }
 
-export async function getPlannedTask(id: string): Promise<PlannedTaskResponseDto | null> {
+export async function getPlannedTask(id: string, userId: string): Promise<PlannedTaskResponseDto | null> {
     const db = await getDatabase();
     const row = await db.getFirstAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE id = ? AND ${ACTIVE_FILTER}`,
-        [id]
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ? AND ${ACTIVE_FILTER}`,
+        [id, userId]
     );
     return row ? rowToTask(row) : null;
 }
 
 export async function createPlannedTask(
     dto: PlannedTaskRequestDto,
-    userId = ''
+    userId: string
 ): Promise<PlannedTaskResponseDto> {
     const db = await getDatabase();
     const id = generateId();
@@ -183,7 +169,7 @@ export async function createPlannedTask(
         `INSERT INTO planned_tasks
             (id, userId, title, description, deadline, startAt, estimatedDuration, status, priority,
              actualDuration, mood, iconCode, colorCode, syncStatus, localVersion, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'pending_create', 1, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, 'synced', 1, ?, ?)`,
         [
             id,
             userId,
@@ -200,124 +186,107 @@ export async function createPlannedTask(
             now,
         ]
     );
-    await enqueueOperation('task', id, 'create', dto);
-    return (await getPlannedTask(id))!;
+    return (await getPlannedTask(id, userId))!;
 }
 
 export async function updatePlannedTask(
     id: string,
+    userId: string,
     dto: UpdatePlannedTaskDto
 ): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE id = ?`,
-        [id]
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
             title = ?, description = ?, deadline = ?, startAt = ?, estimatedDuration = ?,
             priority = ?, iconCode = ?, colorCode = ?,
-            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
         [
             dto.title,
             dto.description,
             dto.deadline,
             dto.startAt,
             dto.estimatedDuration,
-            dto.priority ?? TaskPriority.NotUrgentNotImportant,
+            dto.priority ?? (existing.priority as TaskPriority),
             dto.iconCode,
             dto.colorCode,
-            syncStatus,
             nowIso(),
             id,
+            userId,
         ]
     );
-    await enqueueOperation('task', id, 'update', dto);
 }
 
-export async function deletePlannedTask(id: string): Promise<void> {
+export async function deletePlannedTask(id: string, userId: string): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE id = ?`,
-        [id]
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    if (existing.syncStatus === 'pending_create') {
-        await removeQueuedOperations('task', id);
-        await db.runAsync(`DELETE FROM planned_tasks WHERE id = ?`, [id]);
-        return;
-    }
-    await db.runAsync(
-        `UPDATE planned_tasks SET
-            syncStatus = 'pending_delete', deletedAt = ?,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [nowIso(), nowIso(), id]
-    );
-    await enqueueOperation('task', id, 'delete', null);
+    await db.runAsync(`DELETE FROM planned_tasks WHERE id = ? AND userId = ?`, [id, userId]);
 }
 
-export async function completePlannedTask(id: string, details: CompletionDetailsDto): Promise<void> {
+export async function completePlannedTask(id: string, userId: string, details: CompletionDetailsDto): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE id = ?`,
-        [id]
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
             status = ?, actualDuration = ?, mood = ?,
-            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [PlannedTaskStatus.Completed, details.actualDuration, details.mood, syncStatus, nowIso(), id]
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
+        [PlannedTaskStatus.Completed, details.actualDuration, details.mood, nowIso(), id, userId]
     );
-    await enqueueOperation('task', id, 'complete', details);
 }
 
-export async function reopenPlannedTask(id: string): Promise<void> {
+export async function reopenPlannedTask(id: string, userId: string): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<PlannedTaskRow>(
-        `SELECT * FROM planned_tasks WHERE id = ?`,
-        [id]
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
             status = ?, actualDuration = NULL, mood = NULL,
-            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [PlannedTaskStatus.Active, syncStatus, nowIso(), id]
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
+        [PlannedTaskStatus.Active, nowIso(), id, userId]
     );
-    await enqueueOperation('task', id, 'reopen', null);
 }
 
 // ---------- Events ----------
 
-export async function listEvents(): Promise<EventResponseDto[]> {
+export async function listEvents(userId: string): Promise<EventResponseDto[]> {
     const db = await getDatabase();
     const rows = await db.getAllAsync<EventRow>(
-        `SELECT * FROM events WHERE ${ACTIVE_FILTER} ORDER BY startAt ASC`
+        `SELECT * FROM events WHERE userId = ? AND ${ACTIVE_FILTER} ORDER BY startAt ASC`,
+        [userId]
     );
     return rows.map(rowToEvent);
 }
 
-export async function getEvent(id: string): Promise<EventResponseDto | null> {
+export async function getEvent(id: string, userId: string): Promise<EventResponseDto | null> {
     const db = await getDatabase();
     const row = await db.getFirstAsync<EventRow>(
-        `SELECT * FROM events WHERE id = ? AND ${ACTIVE_FILTER}`,
-        [id]
+        `SELECT * FROM events WHERE id = ? AND userId = ? AND ${ACTIVE_FILTER}`,
+        [id, userId]
     );
     return row ? rowToEvent(row) : null;
 }
 
 export async function createEvent(
     dto: EventRequestDto,
-    userId = ''
+    userId: string
 ): Promise<EventResponseDto> {
     const db = await getDatabase();
     const id = generateId();
@@ -326,7 +295,7 @@ export async function createEvent(
         `INSERT INTO events
             (id, userId, title, startAt, endAt, duration, location, description,
              iconCode, colorCode, syncStatus, localVersion, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_create', 1, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'synced', 1, ?, ?)`,
         [
             id,
             userId,
@@ -342,24 +311,22 @@ export async function createEvent(
             now,
         ]
     );
-    await enqueueOperation('event', id, 'create', dto);
-    return (await getEvent(id))!;
+    return (await getEvent(id, userId))!;
 }
 
-export async function updateEvent(id: string, dto: EventRequestDto): Promise<void> {
+export async function updateEvent(id: string, userId: string, dto: EventRequestDto): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<EventRow>(
-        `SELECT * FROM events WHERE id = ?`,
-        [id]
+        `SELECT * FROM events WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE events SET
             title = ?, startAt = ?, endAt = ?, duration = ?, location = ?, description = ?,
             iconCode = ?, colorCode = ?,
-            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
         [
             dto.title,
             dto.startAt,
@@ -369,58 +336,46 @@ export async function updateEvent(id: string, dto: EventRequestDto): Promise<voi
             dto.description,
             dto.iconCode,
             dto.colorCode,
-            syncStatus,
             nowIso(),
             id,
+            userId,
         ]
     );
-    await enqueueOperation('event', id, 'update', dto);
 }
 
-export async function deleteEvent(id: string): Promise<void> {
+export async function deleteEvent(id: string, userId: string): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<EventRow>(
-        `SELECT * FROM events WHERE id = ?`,
-        [id]
+        `SELECT * FROM events WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    if (existing.syncStatus === 'pending_create') {
-        await removeQueuedOperations('event', id);
-        await db.runAsync(`DELETE FROM events WHERE id = ?`, [id]);
-        return;
-    }
-    await db.runAsync(
-        `UPDATE events SET
-            syncStatus = 'pending_delete', deletedAt = ?,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [nowIso(), nowIso(), id]
-    );
-    await enqueueOperation('event', id, 'delete', null);
+    await db.runAsync(`DELETE FROM events WHERE id = ? AND userId = ?`, [id, userId]);
 }
 
 // ---------- Reminders ----------
 
-export async function listReminders(): Promise<ReminderResponseDto[]> {
+export async function listReminders(userId: string): Promise<ReminderResponseDto[]> {
     const db = await getDatabase();
     const rows = await db.getAllAsync<ReminderRow>(
-        `SELECT * FROM reminders WHERE ${ACTIVE_FILTER} ORDER BY remindAt ASC`
+        `SELECT * FROM reminders WHERE userId = ? AND ${ACTIVE_FILTER} ORDER BY remindAt ASC`,
+        [userId]
     );
     return rows.map(rowToReminder);
 }
 
-export async function getReminder(id: string): Promise<ReminderResponseDto | null> {
+export async function getReminder(id: string, userId: string): Promise<ReminderResponseDto | null> {
     const db = await getDatabase();
     const row = await db.getFirstAsync<ReminderRow>(
-        `SELECT * FROM reminders WHERE id = ? AND ${ACTIVE_FILTER}`,
-        [id]
+        `SELECT * FROM reminders WHERE id = ? AND userId = ? AND ${ACTIVE_FILTER}`,
+        [id, userId]
     );
     return row ? rowToReminder(row) : null;
 }
 
 export async function createReminder(
     dto: ReminderRequestDto,
-    userId = ''
+    userId: string
 ): Promise<ReminderResponseDto> {
     const db = await getDatabase();
     const id = generateId();
@@ -429,7 +384,7 @@ export async function createReminder(
         `INSERT INTO reminders
             (id, userId, title, description, remindAt, iconCode, colorCode,
              syncStatus, localVersion, createdAt, updatedAt)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_create', 1, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'synced', 1, ?, ?)`,
         [
             id,
             userId,
@@ -442,233 +397,40 @@ export async function createReminder(
             now,
         ]
     );
-    await enqueueOperation('reminder', id, 'create', dto);
-    return (await getReminder(id))!;
+    return (await getReminder(id, userId))!;
 }
 
-export async function updateReminder(id: string, dto: ReminderRequestDto): Promise<void> {
+export async function updateReminder(id: string, userId: string, dto: ReminderRequestDto): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<ReminderRow>(
-        `SELECT * FROM reminders WHERE id = ?`,
-        [id]
+        `SELECT * FROM reminders WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE reminders SET
             title = ?, description = ?, remindAt = ?, iconCode = ?, colorCode = ?,
-            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
         [
             dto.title,
             dto.description,
             dto.remindAt,
             dto.iconCode,
             dto.colorCode,
-            syncStatus,
             nowIso(),
             id,
+            userId,
         ]
     );
-    await enqueueOperation('reminder', id, 'update', dto);
 }
 
-export async function deleteReminder(id: string): Promise<void> {
+export async function deleteReminder(id: string, userId: string): Promise<void> {
     const db = await getDatabase();
     const existing = await db.getFirstAsync<ReminderRow>(
-        `SELECT * FROM reminders WHERE id = ?`,
-        [id]
+        `SELECT * FROM reminders WHERE id = ? AND userId = ?`,
+        [id, userId]
     );
     if (!existing) return;
-    if (existing.syncStatus === 'pending_create') {
-        await removeQueuedOperations('reminder', id);
-        await db.runAsync(`DELETE FROM reminders WHERE id = ?`, [id]);
-        return;
-    }
-    await db.runAsync(
-        `UPDATE reminders SET
-            syncStatus = 'pending_delete', deletedAt = ?,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [nowIso(), nowIso(), id]
-    );
-    await enqueueOperation('reminder', id, 'delete', null);
-}
-
-// ---------- Server sync apply ----------
-
-export async function applyServerPlannedTask(
-    resp: PlannedTaskResponseDto,
-    localId: string
-): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(
-        `UPDATE planned_tasks SET
-            id = ?, userId = ?, title = ?, description = ?, deadline = ?, startAt = ?,
-            estimatedDuration = ?, status = ?, priority = ?, actualDuration = ?,
-            mood = ?, iconCode = ?, colorCode = ?,
-            syncStatus = 'synced', deletedAt = NULL,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [
-            resp.id,
-            resp.userId,
-            resp.title,
-            resp.description,
-            resp.deadline,
-            resp.startAt,
-            resp.estimatedDuration,
-            resp.status,
-            resp.priority,
-            resp.actualDuration,
-            resp.mood,
-            resp.iconCode,
-            resp.colorCode,
-            nowIso(),
-            localId,
-        ]
-    );
-    await remapEntityId('task', localId, resp.id);
-}
-
-export async function applyServerEvent(
-    resp: EventResponseDto,
-    localId: string
-): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(
-        `UPDATE events SET
-            id = ?, userId = ?, title = ?, startAt = ?, endAt = ?, duration = ?,
-            location = ?, description = ?, iconCode = ?, colorCode = ?,
-            syncStatus = 'synced', deletedAt = NULL,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [
-            resp.id,
-            resp.userId,
-            resp.title,
-            resp.startAt,
-            resp.endAt,
-            resp.duration,
-            resp.location,
-            resp.description,
-            resp.iconCode,
-            resp.colorCode,
-            nowIso(),
-            localId,
-        ]
-    );
-    await remapEntityId('event', localId, resp.id);
-}
-
-export async function applyServerReminder(
-    resp: ReminderResponseDto,
-    localId: string
-): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(
-        `UPDATE reminders SET
-            id = ?, userId = ?, title = ?, description = ?, remindAt = ?,
-            iconCode = ?, colorCode = ?,
-            syncStatus = 'synced', deletedAt = NULL,
-            localVersion = localVersion + 1, updatedAt = ?
-         WHERE id = ?`,
-        [
-            resp.id,
-            resp.userId,
-            resp.title,
-            resp.description,
-            resp.remindAt,
-            resp.iconCode,
-            resp.colorCode,
-            nowIso(),
-            localId,
-        ]
-    );
-    await remapEntityId('reminder', localId, resp.id);
-}
-
-export async function purgePlannedTask(id: string): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(`DELETE FROM planned_tasks WHERE id = ?`, [id]);
-}
-
-export async function purgeEvent(id: string): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(`DELETE FROM events WHERE id = ?`, [id]);
-}
-
-export async function purgeReminder(id: string): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(`DELETE FROM reminders WHERE id = ?`, [id]);
-}
-
-// ---------- Sync helpers ----------
-
-export async function markAsSynced(
-    table: 'planned_tasks' | 'events' | 'reminders',
-    id: string
-): Promise<void> {
-    const db = await getDatabase();
-    await db.runAsync(
-        `UPDATE ${table} SET syncStatus = 'synced', localVersion = localVersion + 1 WHERE id = ?`,
-        [id]
-    );
-}
-
-// Пересчитывает syncStatus сущности по оставшимся операциям в очереди.
-// Вызывается после обработки каждой операции, чтобы 'synced' не выставлялся
-// преждевременно, пока для сущности есть pending-операции.
-export async function refreshEntitySyncStatus(
-    entityType: QueueEntityType,
-    entityId: string
-): Promise<void> {
-    const db = await getDatabase();
-    const table =
-        entityType === 'task'
-            ? 'planned_tasks'
-            : entityType === 'event'
-                ? 'events'
-                : 'reminders';
-
-    const ops = await getOperationsForEntity(entityType, entityId);
-    let syncStatus: SyncStatus = 'synced';
-    if (ops.length > 0) {
-        if (ops.some((op) => op.operation === 'delete')) {
-            syncStatus = 'pending_delete';
-        } else if (ops.some((op) => op.operation === 'create')) {
-            syncStatus = 'pending_create';
-        } else {
-            syncStatus = 'pending_update';
-        }
-    }
-
-    await db.runAsync(
-        `UPDATE ${table} SET syncStatus = ? WHERE id = ?`,
-        [syncStatus, entityId]
-    );
-}
-
-export async function getPendingChanges(): Promise<{
-    tasks: PlannedTaskResponseDto[];
-    events: EventResponseDto[];
-    reminders: ReminderResponseDto[];
-}> {
-    const db = await getDatabase();
-    const [tasks, events, reminders] = await Promise.all([
-        db.getAllAsync<PlannedTaskRow>(
-            `SELECT * FROM planned_tasks WHERE syncStatus != 'synced'`
-        ),
-        db.getAllAsync<EventRow>(
-            `SELECT * FROM events WHERE syncStatus != 'synced'`
-        ),
-        db.getAllAsync<ReminderRow>(
-            `SELECT * FROM reminders WHERE syncStatus != 'synced'`
-        ),
-    ]);
-    return {
-        tasks: tasks.map(rowToTask),
-        events: events.map(rowToEvent),
-        reminders: reminders.map(rowToReminder),
-    };
+    await db.runAsync(`DELETE FROM reminders WHERE id = ? AND userId = ?`, [id, userId]);
 }

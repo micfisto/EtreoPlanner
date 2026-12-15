@@ -60,16 +60,13 @@ CREATE TABLE IF NOT EXISTS reminders (
     deletedAt TEXT
 );
 
-CREATE TABLE IF NOT EXISTS sync_queue (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    entityType TEXT NOT NULL,
-    entityId TEXT NOT NULL,
-    operation TEXT NOT NULL,
-    payload TEXT,
-    status TEXT NOT NULL DEFAULT 'pending',
-    retryCount INTEGER NOT NULL DEFAULT 0,
-    lastError TEXT,
-    nextAttemptAt TEXT,
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    login TEXT NOT NULL UNIQUE,
+    username TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    passwordHash TEXT NOT NULL,
+    userRole TEXT NOT NULL DEFAULT 'User',
     createdAt TEXT NOT NULL
 );
 
@@ -79,8 +76,6 @@ CREATE INDEX IF NOT EXISTS idx_events_startAt ON events(startAt);
 CREATE INDEX IF NOT EXISTS idx_events_sync ON events(syncStatus);
 CREATE INDEX IF NOT EXISTS idx_reminders_remindAt ON reminders(remindAt);
 CREATE INDEX IF NOT EXISTS idx_reminders_sync ON reminders(syncStatus);
-CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, nextAttemptAt);
-CREATE INDEX IF NOT EXISTS idx_sync_queue_entity ON sync_queue(entityType, entityId);
 `;
 
 async function migrateSchema(db: SQLite.SQLiteDatabase): Promise<void> {
@@ -93,6 +88,39 @@ async function migrateSchema(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.execAsync(
         `CREATE INDEX IF NOT EXISTS idx_planned_tasks_startAt ON planned_tasks(startAt)`
     );
+    await migrateUsersConstraints(db);
+    await db.execAsync(`DROP TABLE IF EXISTS sync_queue`);
+}
+
+async function migrateUsersConstraints(db: SQLite.SQLiteDatabase): Promise<void> {
+    const indexes = await db.getAllAsync<{ name: string; unique: number }>(
+        `PRAGMA index_list('users')`
+    );
+    const uniqueColumns = new Set<string>();
+    for (const index of indexes.filter((i) => i.unique === 1)) {
+        const cols = await db.getAllAsync<{ name: string }>(
+            `PRAGMA index_info('${index.name}')`
+        );
+        for (const col of cols) uniqueColumns.add(col.name);
+    }
+    if (uniqueColumns.has('login') && uniqueColumns.has('email')) return;
+
+    await db.execAsync(`
+        CREATE TABLE IF NOT EXISTS users_new (
+            id TEXT PRIMARY KEY,
+            login TEXT NOT NULL UNIQUE,
+            username TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            passwordHash TEXT NOT NULL,
+            userRole TEXT NOT NULL DEFAULT 'User',
+            createdAt TEXT NOT NULL
+        );
+        INSERT OR IGNORE INTO users_new
+            (id, login, username, email, passwordHash, userRole, createdAt)
+        SELECT id, login, username, email, passwordHash, userRole, createdAt FROM users;
+        DROP TABLE users;
+        ALTER TABLE users_new RENAME TO users;
+    `);
 }
 
 export async function resetDatabase(): Promise<void> {
@@ -101,7 +129,7 @@ export async function resetDatabase(): Promise<void> {
         DELETE FROM planned_tasks;
         DELETE FROM events;
         DELETE FROM reminders;
-        DELETE FROM sync_queue;
+        DELETE FROM users;
     `);
 }
 
