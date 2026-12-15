@@ -1,5 +1,6 @@
 import { apiRequest } from './client';
 import {
+    CompletionDetailsDto,
     PlannedTaskRequestDto,
     PlannedTaskResponseDto,
     UpdatePlannedTaskDto,
@@ -21,6 +22,21 @@ export function apiUpdateTask(id: string, dto: UpdatePlannedTaskDto) {
 
 export function apiDeleteTask(id: string) {
     return apiRequest<void>('DELETE', `${TASKS_PATH}/${id}`);
+}
+
+export function apiCompleteTask(id: string, dto: CompletionDetailsDto) {
+    return apiRequest<PlannedTaskResponseDto>(
+        'PUT',
+        `${TASKS_PATH}/${id}/complete`,
+        dto
+    );
+}
+
+export function apiReopenTask(id: string) {
+    return apiRequest<PlannedTaskResponseDto>(
+        'POST',
+        `${TASKS_PATH}/${id}/reopen`
+    );
 }
 
 export function apiCreateEvent(dto: EventRequestDto) {

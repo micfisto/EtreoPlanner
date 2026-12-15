@@ -1,18 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, useWindowDimensions, View } from "react-native";
+import { Animated, AppState, Easing, useWindowDimensions, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import {HomeScreen} from "./src/screens/HomeScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { AssistantScreen } from "./src/screens/AssistantScreen";
 import { AppTab, BottomNavBar } from "./src/screens/components/BottomNavBar";
-import { getAccessToken } from "./src/storage/authStorage";
+import { getAccessToken, getStoredUserId, saveUserId } from "./src/storage/authStorage";
+import { setOnSessionExpired } from "./src/api/client";
+import { flushSyncQueue } from "./src/db/syncEngine";
+import { getSyncStatus, SyncStatus } from "./src/db/syncStatus";
 import * as SecureStore from "expo-secure-store";
 import { getDatabase, resetDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
 import { colors } from "./src/styles/global";
 import { AgendaItem } from "./src/dto/AgendaItem";
+import { AuthResponseDto, UserResponseDto } from "./src/dto/User.dto";
 import { CompletionDetailsDto, PlannedTaskRequestDto, UpdatePlannedTaskDto } from "./src/dto/PlannedTask.dto";
 import { EventRequestDto } from "./src/dto/Event.dto";
 import { ReminderRequestDto } from "./src/dto/Reminder.dto";
@@ -42,9 +46,11 @@ export default function App() {
     screenWidthRef.current = screenWidth;
 
     const [fontsLoaded] = useAppFonts();
-    const [lang] = useState<Lang>(DEFAULT_LANG);
+    const [lang, setLang] = useState<Lang>(DEFAULT_LANG);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [user, setUser] = useState<UserResponseDto | null>(null);
+    const [syncStatus, setSyncStatus] = useState<SyncStatus>("synchronized");
 
     const [activeTab, setActiveTab] = useState<AppTab>("schedule");
     const [agendaItems, setAgendaItems] = useState<AgendaItem[] | undefined>(undefined);
@@ -52,6 +58,12 @@ export default function App() {
     const activeIndex = TABS.indexOf(activeTab);
     const activeIndexRef = useRef(activeIndex);
     activeIndexRef.current = activeIndex;
+
+    const isAuthenticatedRef = useRef(isAuthenticated);
+    isAuthenticatedRef.current = isAuthenticated;
+    const userRef = useRef(user);
+    userRef.current = user;
+    const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const translateX = useRef(new Animated.Value(-activeIndex * screenWidth)).current;
 
@@ -132,9 +144,47 @@ export default function App() {
         }
     }, [isAuthenticated, loadAgenda]);
 
+    const runSync = useCallback(async () => {
+        if (!isAuthenticatedRef.current) return;
+        setSyncStatus("synchronizing");
+        try {
+            await flushSyncQueue();
+            await loadAgenda();
+        } catch (error) {
+            console.error("Sync failed", error);
+        } finally {
+            setSyncStatus(await getSyncStatus().catch((): SyncStatus => "pending"));
+        }
+    }, [loadAgenda]);
+
+    const scheduleSync = useCallback(() => {
+        if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = setTimeout(() => {
+            void runSync();
+        }, 1500);
+    }, [runSync]);
+
+    useEffect(() => {
+        if (!isAuthenticated) return;
+        void runSync();
+        const subscription = AppState.addEventListener("change", (state) => {
+            if (state === "active") void runSync();
+        });
+        return () => subscription.remove();
+    }, [isAuthenticated, runSync]);
+
+    useEffect(() => {
+        setOnSessionExpired(() => {
+            setUser(null);
+            setIsAuthenticated(false);
+        });
+        return () => setOnSessionExpired(null);
+    }, []);
+
     const handleCreateTask = useCallback(async (dto: PlannedTaskRequestDto) => {
         try {
-            const created = await createPlannedTask(dto);
+            const created = await createPlannedTask(dto, userRef.current?.id ?? "");
+            scheduleSync();
             setAgendaItems((prev) =>
                 prev
                     ? [...prev, { kind: "Task" as const, data: created }]
@@ -150,6 +200,7 @@ export default function App() {
     const handleUpdateTask = useCallback(async (id: string, dto: UpdatePlannedTaskDto) => {
         try {
             await updatePlannedTask(id, dto);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to update task", error);
             return false;
@@ -174,6 +225,7 @@ export default function App() {
     const handleCompleteTask = useCallback(async (taskId: string, details: CompletionDetailsDto) => {
         try {
             await completePlannedTask(taskId, details);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to complete task", error);
         }
@@ -197,6 +249,7 @@ export default function App() {
     const handleReopenTask = useCallback(async (taskId: string) => {
         try {
             await reopenPlannedTask(taskId);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to reopen task", error);
         }
@@ -219,7 +272,8 @@ export default function App() {
 
     const handleCreateEvent = useCallback(async (dto: EventRequestDto) => {
         try {
-            const created = await createEvent(dto);
+            const created = await createEvent(dto, userRef.current?.id ?? "");
+            scheduleSync();
             setAgendaItems((prev) =>
                 prev
                     ? [...prev, { kind: "Event" as const, data: created }]
@@ -233,6 +287,7 @@ export default function App() {
     const handleUpdateEvent = useCallback(async (id: string, dto: EventRequestDto) => {
         try {
             await updateEvent(id, dto);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to update event", error);
         }
@@ -247,7 +302,8 @@ export default function App() {
 
     const handleCreateReminder = useCallback(async (dto: ReminderRequestDto) => {
         try {
-            const created = await createReminder(dto);
+            const created = await createReminder(dto, userRef.current?.id ?? "");
+            scheduleSync();
             setAgendaItems((prev) =>
                 prev
                     ? [...prev, { kind: "Reminder" as const, data: created }]
@@ -261,6 +317,7 @@ export default function App() {
     const handleUpdateReminder = useCallback(async (id: string, dto: ReminderRequestDto) => {
         try {
             await updateReminder(id, dto);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to update reminder", error);
         }
@@ -278,6 +335,7 @@ export default function App() {
             if (item.kind === "Task") await deletePlannedTask(item.data.id);
             else if (item.kind === "Event") await deleteEvent(item.data.id);
             else await deleteReminder(item.data.id);
+            scheduleSync();
         } catch (error) {
             console.error("Failed to delete item", error);
         }
@@ -299,8 +357,28 @@ export default function App() {
         return null;
     }
 
-    const handleAuthSuccess = async () => {
+    const handleAuthSuccess = async (response: AuthResponseDto) => {
+        try {
+            const storedUserId = await getStoredUserId();
+            if (storedUserId && storedUserId !== response.user.id) {
+                // смена аккаунта — локальные данные предыдущего пользователя недопустимы
+                await resetDatabase();
+            }
+            await saveUserId(response.user.id);
+        } catch (error) {
+            console.error("Failed to prepare local data", error);
+        }
+        setUser(response.user);
         setIsAuthenticated(true);
+    };
+
+    const handleUserUpdate = (updated: UserResponseDto) => {
+        setUser(updated);
+    };
+
+    const handleLogout = () => {
+        setUser(null);
+        setIsAuthenticated(false);
     };
 
     if (!isAuthenticated) {
@@ -323,11 +401,18 @@ export default function App() {
                     }}
                 >
                     <View style={{ width: screenWidth, flex: 1 }}>
-                        <ProfileScreen />
+                        <ProfileScreen
+                            user={user}
+                            lang={lang}
+                            onUserUpdate={handleUserUpdate}
+                            onLangChange={setLang}
+                            onLogout={handleLogout}
+                        />
                     </View>
                     <View style={{ width: screenWidth, flex: 1 }}>
                         <HomeScreen
                             lang={lang}
+                            syncStatus={syncStatus}
                             items={agendaItems}
                             onPressAssistant={() => handleSelectTab("assistant")}
                             onCreateTask={handleCreateTask}

@@ -9,6 +9,7 @@ import {
     UpdatePlannedTaskDto,
 } from "../dto/PlannedTask.dto";
 import {ReminderRequestDto} from "../dto/Reminder.dto";
+import {SyncStatus} from "../db/syncStatus";
 import {homeScreen as content} from "../i18n/HomeScreen.i18n";
 import {Lang} from "../i18n/i18n";
 import {homeScreenStyle as styles} from "../styles/screens/HomeScreen/HomeScreen.styles";
@@ -27,6 +28,7 @@ import {HighlightSlider} from "./HomeScreenComponents/HighlightSlider";
 interface HomeScreenProps {
     items?: AgendaItem[];
     lang?: Lang;
+    syncStatus?: SyncStatus;
     onOpenCalendar?: () => void;
     onOpenAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
     onPressAssistant?: (selectedDate: Date, suggestedStart?: Date) => void;
@@ -72,6 +74,7 @@ function getDayHeaderTitle(selectedDate: Date, lang: Lang): string {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
                                                           items,
                                                           lang = "ru",
+                                                          syncStatus = "synchronized",
                                                           onOpenCalendar,
                                                           onOpenAssistant,
                                                           onPressAssistant,
@@ -333,6 +336,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             </Text>
                         </View>
                     )}
+
+                    <Text style={styles.syncStatusText}>
+                        {content.syncStatus[syncStatus][lang]}
+                    </Text>
                 </View>
 
                 {agenda.isEmpty ? (

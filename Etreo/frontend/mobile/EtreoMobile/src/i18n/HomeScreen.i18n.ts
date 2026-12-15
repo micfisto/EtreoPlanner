@@ -109,5 +109,11 @@ export const homeScreen = {
     addItem:{
         ru: "+ Добавить элемент",
         en: "+ Add item"
-    }
+    },
+    syncStatus: {
+        synchronized: {ru: 'Синхронизировано', en: 'Synced'},
+        synchronizing: {ru: 'Синхронизация…', en: 'Syncing…'},
+        pending: {ru: 'Есть несохранённые изменения', en: 'Unsynced changes'},
+        failed: {ru: 'Ошибка синхронизации', en: 'Sync failed'},
+    },
 } as const;

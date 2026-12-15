@@ -15,6 +15,8 @@ import {
 } from '../dto/Enums';
 import {
     enqueueOperation,
+    getOperationsForEntity,
+    QueueEntityType,
     remapEntityId,
     removeQueuedOperations,
 } from './syncQueue';
@@ -260,24 +262,38 @@ export async function deletePlannedTask(id: string): Promise<void> {
 
 export async function completePlannedTask(id: string, details: CompletionDetailsDto): Promise<void> {
     const db = await getDatabase();
+    const existing = await db.getFirstAsync<PlannedTaskRow>(
+        `SELECT * FROM planned_tasks WHERE id = ?`,
+        [id]
+    );
+    if (!existing) return;
+    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
             status = ?, actualDuration = ?, mood = ?,
-            localVersion = localVersion + 1, updatedAt = ?
+            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
          WHERE id = ?`,
-        [PlannedTaskStatus.Completed, details.actualDuration, details.mood, nowIso(), id]
+        [PlannedTaskStatus.Completed, details.actualDuration, details.mood, syncStatus, nowIso(), id]
     );
+    await enqueueOperation('task', id, 'complete', details);
 }
 
 export async function reopenPlannedTask(id: string): Promise<void> {
     const db = await getDatabase();
+    const existing = await db.getFirstAsync<PlannedTaskRow>(
+        `SELECT * FROM planned_tasks WHERE id = ?`,
+        [id]
+    );
+    if (!existing) return;
+    const syncStatus = nextSyncStatus(existing.syncStatus, 'update');
     await db.runAsync(
         `UPDATE planned_tasks SET
             status = ?, actualDuration = NULL, mood = NULL,
-            localVersion = localVersion + 1, updatedAt = ?
+            syncStatus = ?, localVersion = localVersion + 1, updatedAt = ?
          WHERE id = ?`,
-        [PlannedTaskStatus.Active, nowIso(), id]
+        [PlannedTaskStatus.Active, syncStatus, nowIso(), id]
     );
+    await enqueueOperation('task', id, 'reopen', null);
 }
 
 // ---------- Events ----------
@@ -597,6 +613,39 @@ export async function markAsSynced(
     await db.runAsync(
         `UPDATE ${table} SET syncStatus = 'synced', localVersion = localVersion + 1 WHERE id = ?`,
         [id]
+    );
+}
+
+// Пересчитывает syncStatus сущности по оставшимся операциям в очереди.
+// Вызывается после обработки каждой операции, чтобы 'synced' не выставлялся
+// преждевременно, пока для сущности есть pending-операции.
+export async function refreshEntitySyncStatus(
+    entityType: QueueEntityType,
+    entityId: string
+): Promise<void> {
+    const db = await getDatabase();
+    const table =
+        entityType === 'task'
+            ? 'planned_tasks'
+            : entityType === 'event'
+                ? 'events'
+                : 'reminders';
+
+    const ops = await getOperationsForEntity(entityType, entityId);
+    let syncStatus: SyncStatus = 'synced';
+    if (ops.length > 0) {
+        if (ops.some((op) => op.operation === 'delete')) {
+            syncStatus = 'pending_delete';
+        } else if (ops.some((op) => op.operation === 'create')) {
+            syncStatus = 'pending_create';
+        } else {
+            syncStatus = 'pending_update';
+        }
+    }
+
+    await db.runAsync(
+        `UPDATE ${table} SET syncStatus = ? WHERE id = ?`,
+        [syncStatus, entityId]
     );
 }
 

@@ -1,7 +1,7 @@
 import { getDatabase } from './database';
 
 export type QueueEntityType = 'task' | 'event' | 'reminder';
-export type QueueOperation = 'create' | 'update' | 'delete';
+export type QueueOperation = 'create' | 'update' | 'delete' | 'complete' | 'reopen';
 export type QueueStatus = 'pending' | 'failed';
 
 export interface SyncQueueItem {
@@ -89,6 +89,37 @@ export async function getPendingOperations(limit = 100): Promise<SyncQueueItem[]
         [now, limit]
     );
     return rows.map(rowToItem);
+}
+
+export async function getQueueItemById(id: number): Promise<SyncQueueItem | null> {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<SyncQueueRow>(
+        `SELECT * FROM sync_queue WHERE id = ?`,
+        [id]
+    );
+    return row ? rowToItem(row) : null;
+}
+
+export async function getOperationsForEntity(
+    entityType: QueueEntityType,
+    entityId: string
+): Promise<SyncQueueItem[]> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<SyncQueueRow>(
+        `SELECT * FROM sync_queue WHERE entityType = ? AND entityId = ? ORDER BY id ASC`,
+        [entityType, entityId]
+    );
+    return rows.map(rowToItem);
+}
+
+export async function retryFailedOperations(): Promise<number> {
+    const db = await getDatabase();
+    const result = await db.runAsync(
+        `UPDATE sync_queue SET
+            status = 'pending', retryCount = 0, lastError = NULL, nextAttemptAt = NULL
+         WHERE status = 'failed'`
+    );
+    return result.changes;
 }
 
 export async function completeOperation(id: number): Promise<void> {
