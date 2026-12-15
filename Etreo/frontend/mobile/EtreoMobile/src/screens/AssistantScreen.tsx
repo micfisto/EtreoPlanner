@@ -144,6 +144,7 @@ export const AssistantScreen: React.FC<AssistantScreenProps> = ({
                 userMessage: text,
                 tasks: historyTasks,
                 locale: lang,
+                currentDate: new Date().toISOString(),
             });
             setMessages((prev) => [
                 ...prev,
