@@ -1,15 +1,24 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
-import { PlannedTaskRequestDto, PlannedTaskResponseDto } from '../../dto/PlannedTask.dto';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { PlannedTaskStatus, TaskPriority } from '../../dto/Enums';
+import {
+    PlannedTaskRequestDto,
+    PlannedTaskResponseDto,
+    UpdatePlannedTaskDto,
+} from '../../dto/PlannedTask.dto';
+import { AgendaItem } from '../../dto/AgendaItem';
+import { AgendaItemModal as agendaItemContent } from '../../i18n/AgendaItemModal.i18n';
 import { assistantScreen as content } from '../../i18n/AssistantScreen.i18n';
 import { Lang } from '../../i18n/i18n';
 import { colors } from '../../styles/global';
 import { assistantScreenStyles as styles } from '../../styles/screens/AssistantScreen.styles';
+import { parseTimeSpanToMinutes } from '../../utils/agendaHelpers';
 import {
     AssistantOverdueReminder,
     AssistantResponse,
     AssistantTaskSuggestion,
 } from '../../services/assistantService';
+import { AgendaItemModalHost } from '../HomeScreenComponents/AgendaItemModalHost';
 
 interface VisibleReminder {
     key: string;
@@ -56,26 +65,37 @@ function formatSuggestedDate(value: string | null, lang: Lang): string | null {
     return new Date(iso).toLocaleDateString(locale);
 }
 
-function buildTaskDto(
-    suggestion: AssistantTaskSuggestion,
-    title: string,
-    minutesText: string
-): PlannedTaskRequestDto {
-    const minutes = Number(minutesText);
-    const estimatedDuration =
-        Number.isFinite(minutes) && minutes > 0
-            ? minutesToTimeSpan(Math.round(minutes))
-            : null;
-
+function suggestionToDraft(suggestion: AssistantTaskSuggestion): PlannedTaskRequestDto {
     return {
-        title: title.trim(),
+        title: suggestion.title,
         description: null,
         deadline: toIsoDateOrNull(suggestion.suggestedDate),
         startAt: null,
-        estimatedDuration,
+        estimatedDuration:
+            suggestion.estimatedMinutes > 0
+                ? minutesToTimeSpan(Math.round(suggestion.estimatedMinutes))
+                : null,
         priority: null,
         iconCode: null,
         colorCode: null,
+    };
+}
+
+function draftToSyntheticTask(draft: PlannedTaskRequestDto): PlannedTaskResponseDto {
+    return {
+        id: 'assistant-suggestion',
+        userId: 'assistant-suggestion',
+        title: draft.title,
+        description: draft.description,
+        deadline: draft.deadline,
+        startAt: draft.startAt,
+        estimatedDuration: draft.estimatedDuration,
+        status: PlannedTaskStatus.Active,
+        priority: draft.priority ?? TaskPriority.NotUrgentNotImportant,
+        actualDuration: null,
+        mood: null,
+        iconCode: draft.iconCode,
+        colorCode: draft.colorCode,
     };
 }
 
@@ -92,24 +112,39 @@ const SuggestedTaskCard: React.FC<SuggestedTaskCardProps> = ({
     existingTitles,
     onCreateTask,
 }) => {
-    const [title, setTitle] = useState(suggestion.title);
-    const [minutes, setMinutes] = useState(
-        suggestion.estimatedMinutes > 0 ? String(suggestion.estimatedMinutes) : ''
+    const [draft, setDraft] = useState<PlannedTaskRequestDto>(() =>
+        suggestionToDraft(suggestion)
     );
+    const [editOpen, setEditOpen] = useState(false);
+    const [dismissed, setDismissed] = useState(false);
     const [added, setAdded] = useState(false);
     const [adding, setAdding] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const duplicate = isDuplicateTitle(title, existingTitles);
-    const canAdd = title.trim().length > 0 && !added && !adding && Boolean(onCreateTask);
-    const suggestedDateLabel = formatSuggestedDate(suggestion.suggestedDate, lang);
+    const syntheticTask = useMemo(() => draftToSyntheticTask(draft), [draft]);
+    const syntheticItem = useMemo<AgendaItem>(
+        () => ({ kind: 'Task', data: syntheticTask }),
+        [syntheticTask]
+    );
+
+    const duplicate = isDuplicateTitle(draft.title, existingTitles);
+    const canAdd = draft.title.trim().length > 0 && !added && !adding && Boolean(onCreateTask);
+    const suggestedDateLabel = formatSuggestedDate(draft.deadline, lang);
+    const durationMinutes = parseTimeSpanToMinutes(draft.estimatedDuration);
+    const durationLabel =
+        durationMinutes !== null && durationMinutes > 0
+            ? `${durationMinutes} ${content.minutesLabel[lang]}`
+            : null;
+    const priorityLabel = draft.priority
+        ? agendaItemContent.priorities[draft.priority][lang]
+        : null;
 
     const handleAdd = async () => {
         if (!canAdd) return;
         setAdding(true);
         setError(null);
         try {
-            const result = await onCreateTask?.(buildTaskDto(suggestion, title, minutes));
+            const result = await onCreateTask?.({ ...draft, title: draft.title.trim() });
             if (result === false) {
                 setError(content.createError[lang]);
             } else {
@@ -123,33 +158,54 @@ const SuggestedTaskCard: React.FC<SuggestedTaskCardProps> = ({
         }
     };
 
+    const handleDraftUpdate = (_id: string, dto: UpdatePlannedTaskDto) => {
+        setDraft({
+            title: dto.title,
+            description: dto.description,
+            deadline: dto.deadline,
+            startAt: dto.startAt,
+            estimatedDuration: dto.estimatedDuration,
+            priority: dto.priority,
+            iconCode: dto.iconCode,
+            colorCode: dto.colorCode,
+        });
+    };
+
+    if (dismissed) return null;
+
     return (
         <View style={styles.taskCard}>
-            <TextInput
-                value={title}
-                onChangeText={setTitle}
-                editable={!added}
-                placeholder={content.suggestedTitle[lang]}
-                placeholderTextColor={colors.beige}
-                style={styles.taskTitleInput}
-            />
-            <View style={styles.taskMetaRow}>
-                <TextInput
-                    value={minutes}
-                    onChangeText={setMinutes}
-                    editable={!added}
-                    keyboardType="number-pad"
-                    placeholder="0"
-                    placeholderTextColor={colors.beige}
-                    style={styles.minutesInput}
+            <View style={styles.taskHeaderRow}>
+                <View
+                    style={[
+                        styles.taskColorDot,
+                        { backgroundColor: draft.colorCode ?? colors.beige },
+                    ]}
                 />
-                <Text style={styles.metaText}>{content.minutesLabel[lang]}</Text>
-                {suggestedDateLabel ? (
-                    <Text style={styles.metaText}>
-                        {content.dateLabel[lang]}: {suggestedDateLabel}
-                    </Text>
-                ) : null}
+                <Text style={styles.taskTitleText} numberOfLines={2}>
+                    {draft.title}
+                </Text>
             </View>
+            {draft.description ? (
+                <Text style={styles.taskDescriptionText} numberOfLines={3}>
+                    {draft.description}
+                </Text>
+            ) : null}
+            {suggestedDateLabel || durationLabel || priorityLabel ? (
+                <View style={styles.taskMetaRow}>
+                    {suggestedDateLabel ? (
+                        <Text style={styles.metaText}>
+                            {content.dateLabel[lang]}: {suggestedDateLabel}
+                        </Text>
+                    ) : null}
+                    {durationLabel ? (
+                        <Text style={styles.metaText}>{durationLabel}</Text>
+                    ) : null}
+                    {priorityLabel ? (
+                        <Text style={styles.metaText}>{priorityLabel}</Text>
+                    ) : null}
+                </View>
+            ) : null}
             {duplicate && !added ? (
                 <Text style={styles.duplicateWarning}>{content.duplicateWarning[lang]}</Text>
             ) : null}
@@ -158,19 +214,46 @@ const SuggestedTaskCard: React.FC<SuggestedTaskCardProps> = ({
                 {added ? (
                     <Text style={styles.addedText}>{content.added[lang]}</Text>
                 ) : (
-                    <Pressable
-                        onPress={handleAdd}
-                        disabled={!canAdd}
-                        style={[styles.addButton, !canAdd && { opacity: 0.5 }]}
-                    >
-                        {adding ? (
-                            <ActivityIndicator size="small" color={colors.cream} />
-                        ) : (
-                            <Text style={styles.addButtonText}>{content.add[lang]}</Text>
-                        )}
-                    </Pressable>
+                    <>
+                        <Pressable
+                            onPress={() => setEditOpen(true)}
+                            style={styles.taskSecondaryButton}
+                        >
+                            <Text style={styles.taskSecondaryButtonText}>
+                                {content.edit[lang]}
+                            </Text>
+                        </Pressable>
+                        <Pressable
+                            onPress={handleAdd}
+                            disabled={!canAdd}
+                            style={[styles.addButton, !canAdd && { opacity: 0.5 }]}
+                        >
+                            {adding ? (
+                                <ActivityIndicator size="small" color={colors.cream} />
+                            ) : (
+                                <Text style={styles.addButtonText}>{content.add[lang]}</Text>
+                            )}
+                        </Pressable>
+                        <Pressable
+                            onPress={() => setDismissed(true)}
+                            style={styles.taskSecondaryButton}
+                        >
+                            <Text style={styles.taskSecondaryButtonText}>
+                                {content.hide[lang]}
+                            </Text>
+                        </Pressable>
+                    </>
                 )}
             </View>
+            <AgendaItemModalHost
+                visible={editOpen}
+                mode="edit"
+                selectedDate={new Date()}
+                item={syntheticItem}
+                lang={lang}
+                onClose={() => setEditOpen(false)}
+                onUpdateTask={handleDraftUpdate}
+            />
         </View>
     );
 };

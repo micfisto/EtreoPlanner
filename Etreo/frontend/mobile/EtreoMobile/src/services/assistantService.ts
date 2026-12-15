@@ -16,6 +16,7 @@ const FALLBACK_MODELS = ['openrouter/free'] as const;
 
 const MAX_TOKENS = 3000;
 const TEMPERATURE = 0.35;
+const REQUEST_TIMEOUT_MS = 90_000;
 
 export interface AssistantTaskSuggestion {
     title: string;
@@ -277,14 +278,23 @@ async function postCompletion(
         body.response_format = { type: 'json_object' };
     }
 
-    const response = await fetch(OPENROUTER_API_URL, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${OPENROUTER_API_KEY}`,
-        },
-        body: JSON.stringify(body),
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    let response: Response;
+    try {
+        response = await fetch(OPENROUTER_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${OPENROUTER_API_KEY}`,
+            },
+            body: JSON.stringify(body),
+            signal: controller.signal,
+        });
+    } finally {
+        clearTimeout(timeoutId);
+    }
 
     if (!response.ok) {
         throw new Error(await readOpenRouterError(response));
@@ -410,16 +420,26 @@ export async function requestAssistantResponse(
         },
     ];
 
-    const primaryContent = await fetchCompletionContent(messages, OPENROUTER_MODELS);
+    let primaryContent = '';
+    try {
+        primaryContent = await fetchCompletionContent(messages, OPENROUTER_MODELS);
+    } catch (error) {
+        console.warn('OpenRouter primary models failed:', error);
+    }
+
     const primaryParsed = tryParseResponse(primaryContent);
     if (primaryParsed) {
         return primaryParsed;
     }
 
-    const fallbackContent = await fetchCompletionContent(messages, FALLBACK_MODELS);
-    const fallbackParsed = tryParseResponse(fallbackContent);
-    if (fallbackParsed) {
-        return fallbackParsed;
+    try {
+        const fallbackContent = await fetchCompletionContent(messages, FALLBACK_MODELS);
+        const fallbackParsed = tryParseResponse(fallbackContent);
+        if (fallbackParsed) {
+            return fallbackParsed;
+        }
+    } catch (error) {
+        console.warn('OpenRouter fallback models failed:', error);
     }
 
     return buildFallbackResponse(request.tasks ?? [], currentDate, locale);

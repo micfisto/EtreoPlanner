@@ -183,6 +183,43 @@ export const assistantScreenStyles = StyleSheet.create({
         paddingVertical: 10,
         gap: 8,
     },
+    taskHeaderRow: {
+        flexDirection: 'row',
+        alignItems: 'flex-start',
+        gap: 8,
+    },
+    taskColorDot: {
+        width: 10,
+        height: 10,
+        borderRadius: 5,
+        marginTop: 4,
+    },
+    taskTitleText: {
+        flex: 1,
+        fontFamily: typography.geologicaSemibold,
+        fontSize: 14,
+        lineHeight: 18,
+        color: colors.cream,
+    },
+    taskDescriptionText: {
+        fontFamily: typography.geologicaRegular,
+        fontSize: 13,
+        lineHeight: 18,
+        color: colors.beige,
+    },
+    taskSecondaryButton: {
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: colors.beige,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+    },
+    taskSecondaryButtonText: {
+        fontFamily: typography.geologicaRegular,
+        fontSize: 12,
+        lineHeight: 14,
+        color: colors.beige,
+    },
     taskTitleInput: {
         fontFamily: typography.geologicaRegular,
         fontSize: 14,

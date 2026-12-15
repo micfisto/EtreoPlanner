@@ -1,5 +1,3 @@
-import { Lang } from './i18n';
-
 export const assistantScreen = {
     title: { ru: 'Ассистент', en: 'Assistant' },
     subtitle: {
@@ -44,6 +42,7 @@ export const assistantScreen = {
     suggestedTitle: { ru: 'Можно добавить', en: 'Suggested tasks' },
     add: { ru: 'Добавить', en: 'Add' },
     added: { ru: 'Добавлено', en: 'Added' },
+    edit: { ru: 'Изменить', en: 'Edit' },
     postpone: { ru: 'Перенести', en: 'Postpone' },
     open: { ru: 'Открыть', en: 'Open' },
     hide: { ru: 'Скрыть', en: 'Hide' },
