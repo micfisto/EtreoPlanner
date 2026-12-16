@@ -28,11 +28,6 @@
       ],
       "package": "com.etreo.app"
     },
-    "extra": {
-      "eas": {
-        "projectId": "c4fc6410-61d9-4ab9-b5b4-d69dce0efa48"
-      }
-    },
     "plugins": [
       [
         "expo-splash-screen",
@@ -43,6 +38,12 @@
           "resizeMode": "contain"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "bf44b08e-66b0-400e-bcff-5aacf91632bb"
+      }
+    },
+    "owner": "micfisto"
   }
 }
