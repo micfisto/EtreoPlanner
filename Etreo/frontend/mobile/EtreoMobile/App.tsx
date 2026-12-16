@@ -81,6 +81,7 @@ export default function App() {
                     const alreadyWiped = await SecureStore.getItemAsync(WIPE_FLAG_KEY);
                     if (!alreadyWiped) {
                         await resetDatabase();
+                        await clearAuthTokens();
                         await SecureStore.setItemAsync(WIPE_FLAG_KEY, "1");
                     }
                 } catch (error) {
