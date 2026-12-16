@@ -7,6 +7,7 @@ import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { AssistantScreen } from "./src/screens/AssistantScreen";
 import { AppTab, BottomNavBar } from "./src/screens/components/BottomNavBar";
 import {clearAuthTokens, getAccessToken, getStoredUser, saveUser} from "./src/storage/authStorage";
+import { getStoredLang, saveLang } from "./src/storage/langStorage";
 import { setOnSessionExpired } from "./src/api/client";
 import * as SecureStore from "expo-secure-store";
 import { getDatabase, resetDatabase } from "./src/db/database";
@@ -45,6 +46,7 @@ export default function App() {
 
     const [fontsLoaded] = useAppFonts();
     const [lang, setLang] = useState<Lang>(DEFAULT_LANG);
+    const [isSettingsReady, setIsSettingsReady] = useState(false);
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [user, setUser] = useState<UserResponseDto | null>(null);
@@ -108,6 +110,13 @@ export default function App() {
         };
 
         checkStoredSession();
+
+        getStoredLang()
+            .then((storedLang) => setLang(storedLang))
+            .catch((error) =>
+                console.error("Failed to load language preference", error)
+            )
+            .finally(() => setIsSettingsReady(true));
     }, []);
 
     useEffect(() => {
@@ -359,7 +368,7 @@ export default function App() {
         [agendaItems]
     );
 
-    if (!fontsLoaded || isCheckingAuth) {
+    if (!fontsLoaded || isCheckingAuth || !isSettingsReady) {
         return null;
     }
 
@@ -374,6 +383,11 @@ export default function App() {
         setAgendaItems([]);
         setUser(response.user);
         setIsAuthenticated(true);
+    };
+
+    const handleLangChange = (nextLang: Lang) => {
+        setLang(nextLang);
+        void saveLang(nextLang);
     };
 
     const handleUserUpdate = (updated: UserResponseDto) => {
@@ -415,7 +429,7 @@ export default function App() {
                             user={user}
                             lang={lang}
                             onUserUpdate={handleUserUpdate}
-                            onLangChange={setLang}
+                            onLangChange={handleLangChange}
                             onLogout={handleLogout}
                         />
                     </View>
