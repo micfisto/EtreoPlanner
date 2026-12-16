@@ -22,6 +22,19 @@ export function isSameIsoDay(isoDate: IsoDateString | null, targetDate: Date): b
     return isSameCalendarDay(new Date(isoDate), targetDate);
 }
 
+function startOfDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function isEventOnDay(event: EventResponseDto, targetDate: Date): boolean {
+    const target = startOfDay(targetDate).getTime();
+    const start = startOfDay(new Date(event.startAt)).getTime();
+    const end = event.endAt
+        ? startOfDay(new Date(event.endAt)).getTime()
+        : start;
+    return start <= target && target <= end;
+}
+
 export function parseTimeSpanToMinutes(timeSpan: TimeSpanString | null): number | null {
     if (!timeSpan) return null;
     const [daysPart, timePart] = timeSpan.includes('.') ? timeSpan.split('.') : ['0', timeSpan];
@@ -29,8 +42,20 @@ export function parseTimeSpanToMinutes(timeSpan: TimeSpanString | null): number 
     return Number(daysPart) * 24 * 60 + hours * 60 + minutes;
 }
 
+export function hasTimeOfDay(isoDate: IsoDateString | null): boolean {
+    if (!isoDate) return false;
+    const date = new Date(isoDate);
+    if (Number.isNaN(date.getTime())) return false;
+    return (
+        date.getHours() !== 0 ||
+        date.getMinutes() !== 0 ||
+        date.getSeconds() !== 0 ||
+        date.getMilliseconds() !== 0
+    );
+}
+
 export function isTimedTask(task: PlannedTaskResponseDto): boolean {
-    if (!task.startAt) return false;
+    if (!task.startAt || !hasTimeOfDay(task.startAt)) return false;
     const mins = parseTimeSpanToMinutes(task.estimatedDuration);
     return mins !== null && mins > 0;
 }
@@ -201,7 +226,7 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
     const dayItems = items.filter((item) => {
         switch (item.kind) {
             case 'Event':
-                return isSameIsoDay(item.data.startAt, selectedDate);
+                return isEventOnDay(item.data, selectedDate);
             case 'Task':
                 return isSameIsoDay(item.data.startAt, selectedDate);
             case 'Reminder':
@@ -215,7 +240,9 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
         ? items
             .filter(
                 (item): item is Extract<AgendaItem, { kind: 'Task' }> =>
-                    item.kind === 'Task' && !isTimedTask(item.data)
+                    item.kind === 'Task' &&
+                    !item.data.startAt &&
+                    !item.data.deadline
             )
             .map((item) => item.data)
         : [];
@@ -227,9 +254,23 @@ export function buildDayAgenda(items: AgendaItem[] = [], selectedDate: Date) {
         (item): item is Extract<AgendaItem, { kind: 'Task' }> => item.kind === 'Task'
     );
 
+    const scheduledTaskIds = new Set(
+        dayItems
+            .filter((item) => item.kind === 'Task')
+            .map((item) => item.data.id)
+    );
+
     const candidateTasks = [
         ...tasks.map((t) => t.data),
         ...unscheduledTasks,
+        ...items
+            .filter(
+                (item): item is Extract<AgendaItem, { kind: 'Task' }> =>
+                    item.kind === 'Task' &&
+                    isSameIsoDay(item.data.deadline, selectedDate) &&
+                    !scheduledTaskIds.has(item.data.id)
+            )
+            .map((item) => item.data),
     ].filter((task, index, arr) => arr.findIndex((x) => x.id === task.id) === index);
 
     const urgentImportantTasks = candidateTasks.filter(
