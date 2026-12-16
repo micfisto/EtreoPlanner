@@ -25,8 +25,8 @@ export const profileScreenStyle = StyleSheet.create({
         gap: 15,
     },
     sectionTitle: {
-        fontFamily: typography.geologicaSemibold,
-        fontSize: 16,
+        fontFamily: typography.playfairDisplaySemiBold,
+        fontSize: 18,
         color: colors.greyMain,
     },
     userHeader: {
@@ -152,6 +152,23 @@ export const profileScreenStyle = StyleSheet.create({
         fontFamily: typography.geologicaRegular,
         fontSize: 14,
     },
+    deleteAccountButton: {
+        height: 44,
+        backgroundColor: colors.cream,
+        borderRadius: 999,
+        borderColor: colors.red,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    deleteAccountButtonDisabled: {
+        borderColor: colors.beige,
+    },
+    deleteAccountButtonText: {
+        color: colors.red,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
+    },
     buttonRow: {
         flexDirection: 'row',
         gap: 10,
@@ -202,5 +219,37 @@ export const profileScreenStyle = StyleSheet.create({
     },
     langOptionTextActive: {
         color: colors.cream,
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 32,
+    },
+    modalCard: {
+        backgroundColor: colors.cream,
+        borderRadius: 20,
+        padding: 20,
+        gap: 15,
+        width: '100%',
+        maxWidth: 340,
+    },
+    modalTitle: {
+        fontFamily: typography.geologicaSemibold,
+        fontSize: 16,
+        color: colors.greyMain,
+    },
+    modalMessage: {
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
+        color: colors.greyMain,
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    modalButtonItem: {
+        flex: 1,
     },
 });

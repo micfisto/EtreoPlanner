@@ -420,6 +420,15 @@ export default function App() {
         );
     };
 
+    const handleAccountDeleted = () => {
+        setUser(null);
+        setIsAuthenticated(false);
+        setAgendaItems([]);
+        void clearAuthTokens().catch((error) =>
+            console.error("Failed to clear session after account deletion", error)
+        );
+    };
+
     if (!isAuthenticated) {
         return (
             <SafeAreaProvider>
@@ -446,6 +455,7 @@ export default function App() {
                             onUserUpdate={handleUserUpdate}
                             onLangChange={handleLangChange}
                             onLogout={handleLogout}
+                            onAccountDeleted={handleAccountDeleted}
                         />
                     </View>
                     <View style={{ width: screenWidth, flex: 1 }}>

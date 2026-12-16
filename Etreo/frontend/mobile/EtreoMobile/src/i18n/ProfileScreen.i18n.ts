@@ -20,11 +20,26 @@ export const profileScreen = {
     logout: {ru: 'Выйти из аккаунта', en: 'Sign out'},
     logoutConfirmTitle: {ru: 'Выход из аккаунта', en: 'Sign out'},
     logoutConfirmMessage: {
-        ru: 'Вы уверены, что хотите выйти?',
-        en: 'Are you sure you want to sign out?'
+        ru: 'Вы действительно хотите выйти из аккаунта?',
+        en: 'Do you really want to sign out?'
     },
     logoutConfirm: {ru: 'Выйти', en: 'Sign out'},
     logoutCancel: {ru: 'Отмена', en: 'Cancel'},
+    logoutError: {
+        ru: 'Не удалось выйти из аккаунта. Попробуйте позже.',
+        en: 'Failed to sign out. Please try again later.'
+    },
+
+    deleteAccount: {ru: 'Удалить аккаунт', en: 'Delete account'},
+    deleteAccountConfirmTitle: {ru: 'Удаление аккаунта', en: 'Delete account'},
+    deleteAccountConfirmMessage: {
+        ru: 'Аккаунт будет безвозвратно удалён: ваши данные будут анонимизированы, а доступ к ним будет утрачен. Это действие нельзя отменить.',
+        en: 'Your account will be permanently deleted: your data will be anonymized and access to it will be lost. This action cannot be undone.'
+    },
+    deleteAccountError: {
+        ru: 'Не удалось удалить аккаунт. Попробуйте позже.',
+        en: 'Failed to delete account. Please try again later.'
+    },
 
     profileUpdated: {ru: 'Профиль обновлён', en: 'Profile updated'},
     passwordChanged: {ru: 'Пароль изменён', en: 'Password changed'},

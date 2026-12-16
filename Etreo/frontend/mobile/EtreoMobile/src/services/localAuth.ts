@@ -256,6 +256,30 @@ export async function localUserExists(userId: string): Promise<boolean> {
     return row !== null;
 }
 
+export async function localDeleteAccount(userId: string): Promise<void> {
+    const db = await getDatabase();
+    await db.withTransactionAsync(async () => {
+        const current = await findById(userId);
+        if (!current) {
+            throw new ApiError(404, 'user.not_found');
+        }
+
+        const shortId = userId.replace(/-/g, '').slice(0, 8);
+        const anonymizedPasswordHash = Crypto.randomUUID().replace(/-/g, '');
+
+        await db.runAsync(
+            `UPDATE users SET login = ?, username = ?, email = ?, passwordHash = ? WHERE id = ?`,
+            [
+                `delete_user_${shortId}`,
+                `delete_user_${shortId}`,
+                `${shortId}@example.deleted`,
+                anonymizedPasswordHash,
+                userId,
+            ]
+        );
+    });
+}
+
 export async function localChangePassword(
     userId: string,
     dto: ChangePasswordDto

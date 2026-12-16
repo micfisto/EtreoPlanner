@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {
     ActivityIndicator,
-    Alert,
+    Modal,
     Pressable,
     ScrollView,
     Text,
@@ -14,7 +14,7 @@ import {Lang, SUPPORTED_LANGS} from '../i18n/i18n';
 import {profileScreen as content} from '../i18n/ProfileScreen.i18n';
 import {UserResponseDto} from '../dto/User.dto';
 import {ApiError} from '../api/client';
-import {changePassword, logout, updateProfile} from '../services/profileService';
+import {changePassword, deleteAccount, logout, updateProfile} from '../services/profileService';
 import {
     PasswordChangeErrors,
     PasswordChangeValues,
@@ -32,6 +32,7 @@ interface ProfileScreenProps {
     onUserUpdate?: (user: UserResponseDto) => void;
     onLangChange?: (lang: Lang) => void;
     onLogout?: () => void;
+    onAccountDeleted?: () => void;
 }
 
 type Feedback = { type: 'success' | 'error'; text: string } | null;
@@ -53,6 +54,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     onUserUpdate,
     onLangChange,
     onLogout,
+    onAccountDeleted,
 }) => {
     const [currentUser, setCurrentUser] = useState<UserResponseDto | null>(
         user ?? null
@@ -86,6 +88,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const [logoutLoading, setLogoutLoading] = useState(false);
+    const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+    const [logoutFeedback, setLogoutFeedback] = useState<Feedback>(null);
+
+    const [deleteLoading, setDeleteLoading] = useState(false);
+    const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+    const [deleteFeedback, setDeleteFeedback] = useState<Feedback>(null);
 
     const startEditing = () => {
         if (!currentUser) return;
@@ -153,28 +161,45 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     };
 
     const handleLogout = () => {
-        Alert.alert(
-            content.logoutConfirmTitle[lang],
-            content.logoutConfirmMessage[lang],
-            [
-                { text: content.logoutCancel[lang], style: 'cancel' },
-                {
-                    text: content.logoutConfirm[lang],
-                    style: 'destructive',
-                    onPress: async () => {
-                        setLogoutLoading(true);
-                        try {
-                            await logout();
-                        } catch (error) {
-                            console.error('Logout request failed', error);
-                        } finally {
-                            setLogoutLoading(false);
-                            onLogout?.();
-                        }
-                    },
-                },
-            ]
-        );
+        setLogoutFeedback(null);
+        setLogoutModalVisible(true);
+    };
+
+    const handleConfirmLogout = async () => {
+        setLogoutLoading(true);
+        setLogoutFeedback(null);
+        try {
+            await logout();
+            setLogoutModalVisible(false);
+            onLogout?.();
+        } catch (error) {
+            console.error('Logout request failed', error);
+            setLogoutModalVisible(false);
+            setLogoutFeedback({ type: 'error', text: content.logoutError[lang] });
+        } finally {
+            setLogoutLoading(false);
+        }
+    };
+
+    const handleDeleteAccount = () => {
+        setDeleteFeedback(null);
+        setDeleteModalVisible(true);
+    };
+
+    const handleConfirmDelete = async () => {
+        setDeleteLoading(true);
+        setDeleteFeedback(null);
+        try {
+            await deleteAccount();
+            setDeleteModalVisible(false);
+            onAccountDeleted?.();
+        } catch (error) {
+            console.error('Delete account failed', error);
+            setDeleteModalVisible(false);
+            setDeleteFeedback({ type: 'error', text: content.deleteAccountError[lang] });
+        } finally {
+            setDeleteLoading(false);
+        }
     };
 
     const renderFeedback = (feedback: Feedback) => {
@@ -235,6 +260,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         .toUpperCase();
 
     return (
+        <>
         <ScrollView
             style={styles.container}
             contentContainerStyle={styles.scrollContent}
@@ -442,6 +468,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     </View>
                 </View>
 
+                {renderFeedback(logoutFeedback)}
+
                 <Pressable
                     style={[
                         styles.dangerButton,
@@ -456,7 +484,125 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         <Text style={styles.dangerButtonText}>{content.logout[lang]}</Text>
                     )}
                 </Pressable>
+
+                {renderFeedback(deleteFeedback)}
+
+                <Pressable
+                    style={[
+                        styles.deleteAccountButton,
+                        deleteLoading && styles.deleteAccountButtonDisabled,
+                    ]}
+                    disabled={deleteLoading}
+                    onPress={handleDeleteAccount}
+                >
+                    {deleteLoading ? (
+                        <ActivityIndicator color={colors.red} size="small" />
+                    ) : (
+                        <Text style={styles.deleteAccountButtonText}>{content.deleteAccount[lang]}</Text>
+                    )}
+                </Pressable>
             </View>
         </ScrollView>
+
+        <Modal
+            visible={logoutModalVisible}
+            transparent
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={() => setLogoutModalVisible(false)}
+        >
+            <View style={styles.modalOverlay}>
+                <View style={styles.modalCard}>
+                    <Text style={styles.modalTitle}>
+                        {content.logoutConfirmTitle[lang]}
+                    </Text>
+                    <Text style={styles.modalMessage}>
+                        {content.logoutConfirmMessage[lang]}
+                    </Text>
+                    <View style={styles.modalButtons}>
+                        <View style={styles.modalButtonItem}>
+                            <Pressable
+                                style={styles.secondaryButton}
+                                disabled={logoutLoading}
+                                onPress={() => setLogoutModalVisible(false)}
+                            >
+                                <Text style={styles.secondaryButtonText}>
+                                    {content.logoutCancel[lang]}
+                                </Text>
+                            </Pressable>
+                        </View>
+                        <View style={styles.modalButtonItem}>
+                            <Pressable
+                                style={[
+                                    styles.dangerButton,
+                                    logoutLoading && styles.dangerButtonDisabled,
+                                ]}
+                                disabled={logoutLoading}
+                                onPress={handleConfirmLogout}
+                            >
+                                {logoutLoading ? (
+                                    <ActivityIndicator color={colors.cream} size="small" />
+                                ) : (
+                                    <Text style={styles.dangerButtonText}>
+                                        {content.logoutConfirm[lang]}
+                                    </Text>
+                                )}
+                            </Pressable>
+                        </View>
+                    </View>
+                </View>
+            </View>
+        </Modal>
+
+        <Modal
+            visible={deleteModalVisible}
+            transparent
+            animationType="fade"
+            statusBarTranslucent
+            onRequestClose={() => setDeleteModalVisible(false)}
+        >
+            <View style={styles.modalOverlay}>
+                <View style={styles.modalCard}>
+                    <Text style={styles.modalTitle}>
+                        {content.deleteAccountConfirmTitle[lang]}
+                    </Text>
+                    <Text style={styles.modalMessage}>
+                        {content.deleteAccountConfirmMessage[lang]}
+                    </Text>
+                    <View style={styles.modalButtons}>
+                        <View style={styles.modalButtonItem}>
+                            <Pressable
+                                style={styles.secondaryButton}
+                                disabled={deleteLoading}
+                                onPress={() => setDeleteModalVisible(false)}
+                            >
+                                <Text style={styles.secondaryButtonText}>
+                                    {content.cancel[lang]}
+                                </Text>
+                            </Pressable>
+                        </View>
+                        <View style={styles.modalButtonItem}>
+                            <Pressable
+                                style={[
+                                    styles.dangerButton,
+                                    deleteLoading && styles.dangerButtonDisabled,
+                                ]}
+                                disabled={deleteLoading}
+                                onPress={handleConfirmDelete}
+                            >
+                                {deleteLoading ? (
+                                    <ActivityIndicator color={colors.cream} size="small" />
+                                ) : (
+                                    <Text style={styles.dangerButtonText}>
+                                        {content.deleteAccount[lang]}
+                                    </Text>
+                                )}
+                            </Pressable>
+                        </View>
+                    </View>
+                </View>
+            </View>
+        </Modal>
+        </>
     );
 };
