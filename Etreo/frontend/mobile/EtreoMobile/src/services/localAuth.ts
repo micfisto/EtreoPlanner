@@ -247,6 +247,15 @@ export async function localUpdateProfile(
     };
 }
 
+export async function localUserExists(userId: string): Promise<boolean> {
+    const db = await getDatabase();
+    const row = await db.getFirstAsync<{ id: string }>(
+        `SELECT id FROM users WHERE id = ?`,
+        [userId]
+    );
+    return row !== null;
+}
+
 export async function localChangePassword(
     userId: string,
     dto: ChangePasswordDto

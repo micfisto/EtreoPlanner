@@ -12,6 +12,7 @@ import { setOnSessionExpired } from "./src/api/client";
 import * as SecureStore from "expo-secure-store";
 import * as SplashScreen from "expo-splash-screen";
 import { getDatabase, resetDatabase } from "./src/db/database";
+import { localUserExists } from "./src/services/localAuth";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
 import { colors } from "./src/styles/global";
@@ -99,7 +100,11 @@ export default function App() {
                     getAccessToken(),
                     getStoredUser(),
                 ]);
-                if (token && storedUser?.id) {
+                const sessionValid =
+                    !!token &&
+                    !!storedUser?.id &&
+                    (await localUserExists(storedUser.id).catch(() => false));
+                if (sessionValid && storedUser) {
                     setUser(storedUser);
                     setIsAuthenticated(true);
                     return;
