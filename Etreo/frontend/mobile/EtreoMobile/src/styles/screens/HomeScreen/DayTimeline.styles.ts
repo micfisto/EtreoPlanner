@@ -16,7 +16,7 @@ export const dayTimelineStyles = StyleSheet.create({
         flexDirection: "column",
         justifyContent: "space-between",
         alignItems: "stretch",
-        width: 30
+        width: 35
     },
     allDayTimeColumn: {
         flexDirection: "column",
