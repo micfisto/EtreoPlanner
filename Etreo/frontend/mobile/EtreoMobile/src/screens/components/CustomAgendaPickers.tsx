@@ -225,6 +225,7 @@ export const DateTimePickerModal: React.FC<DateTimePickerModalProps> = ({
 interface DurationPickerModalProps {
     visible: boolean;
     totalMinutes?: number;
+    maxMinutes?: number;
     lang: Lang;
     onConfirm: (nextTotalMinutes: number) => void;
     onClose: () => void;
@@ -233,6 +234,7 @@ interface DurationPickerModalProps {
 export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
                                                                             visible,
                                                                             totalMinutes,
+                                                                            maxMinutes,
                                                                             lang,
                                                                             onConfirm,
                                                                             onClose,
@@ -240,9 +242,14 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
     const styles = AddAgendaItemModalStyles;
     const content = AgendaItemModal;
 
+    const clampMinutes = (mins: number) =>
+        typeof maxMinutes === "number" && maxMinutes >= 0
+            ? Math.min(mins, maxMinutes)
+            : mins;
+
     const getDefaultMinutes = () => {
         if (typeof totalMinutes === "number" && totalMinutes > 0) {
-            return totalMinutes;
+            return clampMinutes(totalMinutes);
         }
         return 60;
     };
@@ -257,7 +264,7 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
         setHours(Math.floor(baseMins / 60));
         setMinutes(baseMins % 60);
         setOpenKey((k) => k + 1);
-    }, [visible, totalMinutes]);
+    }, [visible, totalMinutes, maxMinutes]);
 
     return (
         <Modal
@@ -316,7 +323,9 @@ export const DurationPickerModal: React.FC<DurationPickerModalProps> = ({
                             </Pressable>
                             <Pressable
                                 style={styles.saveButton}
-                                onPress={() => onConfirm(hours * 60 + minutes)}
+                                onPress={() =>
+                                    onConfirm(clampMinutes(hours * 60 + minutes))
+                                }
                             >
                                 <Text style={styles.saveButtonText}>
                                     {content.actions.save[lang]}

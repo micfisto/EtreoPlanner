@@ -1,4 +1,4 @@
-import React, {forwardRef, useEffect, useImperativeHandle, useState} from "react";
+import React, {forwardRef, useEffect, useImperativeHandle, useMemo, useState} from "react";
 import {Pressable, Text, TextInput, View} from "react-native";
 import {PlannedTaskStatus, TaskPriority} from "../../../dto/Enums";
 import {
@@ -18,6 +18,7 @@ import {
 } from "../../../utils/validation/agendaValidation";
 import {
     formatShortHm,
+    hasTimeOfDay,
     parseTimeSpanToMinutes,
 } from "../../../utils/agendaHelpers";
 import Description from "../../../../assets/icons/description.svg";
@@ -36,6 +37,7 @@ import {
     DurationPickerModal,
     formatDateTimeLabel,
 } from "../../components/CustomAgendaPickers";
+import {formatDateOnly} from "../../components/CalendarPicker";
 
 export interface AgendaFormHandle {
     submit: () => Promise<void>;
@@ -63,6 +65,10 @@ function textLinesFromHeight(height: number): number {
     return Math.round(height / approxLineHeight);
 }
 
+function startOfDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 function formatMinutesToTimeSpan(totalMinutes: number): string {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
@@ -86,7 +92,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
 
         const [hasStartAt, setHasStartAt] = useState<boolean>(() =>
-            mode === "create" ? true : Boolean(task?.startAt)
+            mode === "create" ? true : Boolean(task?.startAt && hasTimeOfDay(task.startAt))
         );
         const [startDate, setStartDate] = useState<Date>(() =>
             task?.startAt ? new Date(task.startAt) : new Date(selectedDate)
@@ -106,6 +112,16 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                 : null;
             return mins !== null && mins > 0 ? mins : 0;
         });
+        const maxDurationMinutes = useMemo(() => {
+            const effectiveStart = hasStartAt ? startDate : startOfDay(startDate);
+            const endOfDay = new Date(effectiveStart);
+            endOfDay.setHours(23, 59, 0, 0);
+            return Math.max(
+                0,
+                Math.round((endOfDay.getTime() - effectiveStart.getTime()) / 60_000)
+            );
+        }, [hasStartAt, startDate]);
+
         const [isDurationModalOpen, setIsDurationModalOpen] = useState(false);
         const [errors, setErrors] = useState<PlannedTaskFormErrors>({});
 
@@ -145,10 +161,16 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
 
         useImperativeHandle(ref, () => ({
             submit: async () => {
+                const clampedMinutes =
+                    totalMinutes > 0
+                        ? Math.min(totalMinutes, maxDurationMinutes)
+                        : 0;
                 const estimatedDuration =
-                    totalMinutes > 0 ? formatMinutesToTimeSpan(totalMinutes) : null;
+                    clampedMinutes > 0 ? formatMinutesToTimeSpan(clampedMinutes) : null;
                 const deadlineIso = hasDeadline ? deadlineDate.toISOString() : null;
-                const startAtIso = hasStartAt ? startDate.toISOString() : null;
+                const startAtIso = hasStartAt
+                    ? startDate.toISOString()
+                    : startOfDay(startDate).toISOString();
 
                 const values: PlannedTaskFormValues = {
                     title,
@@ -187,9 +209,11 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
             },
         }));
 
+        const clampedTotalMinutes =
+            totalMinutes > 0 ? Math.min(totalMinutes, maxDurationMinutes) : 0;
         const durationLabel =
-            totalMinutes > 0
-                ?  `${Math.floor(totalMinutes / 60)} ${content.hours[lang]} ${totalMinutes % 60} ${content.minutes[lang]}`
+            clampedTotalMinutes > 0
+                ?  `${Math.floor(clampedTotalMinutes / 60)} ${content.hours[lang]} ${clampedTotalMinutes % 60} ${content.minutes[lang]}`
                 : content.unknown[lang];
 
         return (
@@ -292,7 +316,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                                 {content.fields.startAt[lang]}:{" "}
                                 {hasStartAt
                                     ? formatShortHm(startDate)
-                                    : content.notScheduledText[lang]}
+                                    : formatDateOnly(startDate, lang)}
                             </Text>
                         </Pressable>
 
@@ -419,6 +443,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                 <DurationPickerModal
                     visible={isDurationModalOpen && !isReadOnly}
                     totalMinutes={totalMinutes}
+                    maxMinutes={maxDurationMinutes}
                     lang={lang}
                     onConfirm={(nextMins) => {
                         setTotalMinutes(nextMins);
