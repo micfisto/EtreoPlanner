@@ -10,6 +10,7 @@ import {clearAuthTokens, getAccessToken, getStoredUser, saveUser} from "./src/st
 import { getStoredLang, saveLang } from "./src/storage/langStorage";
 import { setOnSessionExpired } from "./src/api/client";
 import * as SecureStore from "expo-secure-store";
+import * as SplashScreen from "expo-splash-screen";
 import { getDatabase, resetDatabase } from "./src/db/database";
 import { useAppFonts } from "./src/styles/fonts";
 import { DEFAULT_LANG, Lang } from "./src/i18n/i18n";
@@ -39,6 +40,8 @@ import {
 
 const TABS: AppTab[] = ["profile", "schedule", "assistant"];
 
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function App() {
     const { width: screenWidth } = useWindowDimensions();
     const screenWidthRef = useRef(screenWidth);
@@ -50,6 +53,12 @@ export default function App() {
     const [isCheckingAuth, setIsCheckingAuth] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [user, setUser] = useState<UserResponseDto | null>(null);
+
+    useEffect(() => {
+        if (fontsLoaded && !isCheckingAuth && isSettingsReady) {
+            void SplashScreen.hideAsync().catch(() => {});
+        }
+    }, [fontsLoaded, isCheckingAuth, isSettingsReady]);
 
     const [activeTab, setActiveTab] = useState<AppTab>("schedule");
     const [agendaItems, setAgendaItems] = useState<AgendaItem[]>([]);
