@@ -14,7 +14,7 @@ import {Lang, SUPPORTED_LANGS} from '../i18n/i18n';
 import {profileScreen as content} from '../i18n/ProfileScreen.i18n';
 import {UserResponseDto} from '../dto/User.dto';
 import {ApiError} from '../api/client';
-import {changePassword, deleteAccount, logout, updateProfile} from '../services/profileService';
+import {changePassword, deactivateAccount, deleteAccount, logout, updateProfile} from '../services/profileService';
 import {
     PasswordChangeErrors,
     PasswordChangeValues,
@@ -197,6 +197,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             console.error('Delete account failed', error);
             setDeleteModalVisible(false);
             setDeleteFeedback({ type: 'error', text: content.deleteAccountError[lang] });
+        } finally {
+            setDeleteLoading(false);
+        }
+    };
+
+    const handleConfirmDeactivate = async () => {
+        setDeleteLoading(true);
+        setDeleteFeedback(null);
+        try {
+            await deactivateAccount();
+            setDeleteModalVisible(false);
+            onAccountDeleted?.();
+        } catch (error) {
+            console.error('Deactivate account failed', error);
+            setDeleteModalVisible(false);
+            setDeleteFeedback({ type: 'error', text: content.deactivateAccountError[lang] });
         } finally {
             setDeleteLoading(false);
         }
@@ -472,16 +488,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
                 <Pressable
                     style={[
-                        styles.dangerButton,
-                        logoutLoading && styles.dangerButtonDisabled,
+                        styles.logoutButton,
+                        logoutLoading && styles.logoutButtonDisabled,
                     ]}
                     disabled={logoutLoading}
                     onPress={handleLogout}
                 >
                     {logoutLoading ? (
-                        <ActivityIndicator color={colors.cream} size="small" />
+                        <ActivityIndicator color={colors.greyMain} size="small" />
                     ) : (
-                        <Text style={styles.dangerButtonText}>{content.logout[lang]}</Text>
+                        <Text style={styles.logoutButtonText}>{content.logout[lang]}</Text>
                     )}
                 </Pressable>
 
@@ -574,10 +590,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                             <Pressable
                                 style={styles.secondaryButton}
                                 disabled={deleteLoading}
-                                onPress={() => setDeleteModalVisible(false)}
+                                onPress={handleConfirmDeactivate}
                             >
                                 <Text style={styles.secondaryButtonText}>
-                                    {content.cancel[lang]}
+                                    {content.deactivateAccount[lang]}
                                 </Text>
                             </Pressable>
                         </View>
@@ -594,12 +610,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                                     <ActivityIndicator color={colors.cream} size="small" />
                                 ) : (
                                     <Text style={styles.dangerButtonText}>
-                                        {content.deleteAccount[lang]}
+                                        {content.deletePermanently[lang]}
                                     </Text>
                                 )}
                             </Pressable>
                         </View>
                     </View>
+                    <Pressable
+                        style={styles.modalCancelButton}
+                        disabled={deleteLoading}
+                        onPress={() => setDeleteModalVisible(false)}
+                    >
+                        <Text style={styles.modalCancelButtonText}>
+                            {content.cancel[lang]}
+                        </Text>
+                    </Pressable>
                 </View>
             </View>
         </Modal>

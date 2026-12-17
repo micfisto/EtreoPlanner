@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS users (
     email TEXT NOT NULL UNIQUE,
     passwordHash TEXT NOT NULL,
     userRole TEXT NOT NULL DEFAULT 'User',
+    status TEXT NOT NULL DEFAULT 'Active',
+    deactivatedAt TEXT,
     createdAt TEXT NOT NULL
 );
 
@@ -88,6 +90,7 @@ async function migrateSchema(db: SQLite.SQLiteDatabase): Promise<void> {
     await db.execAsync(
         `CREATE INDEX IF NOT EXISTS idx_planned_tasks_startAt ON planned_tasks(startAt)`
     );
+    await migrateUsersStatus(db);
     await migrateUsersConstraints(db);
     await db.execAsync(`DROP TABLE IF EXISTS sync_queue`);
 }
@@ -113,14 +116,31 @@ async function migrateUsersConstraints(db: SQLite.SQLiteDatabase): Promise<void>
             email TEXT NOT NULL UNIQUE,
             passwordHash TEXT NOT NULL,
             userRole TEXT NOT NULL DEFAULT 'User',
+            status TEXT NOT NULL DEFAULT 'Active',
+            deactivatedAt TEXT,
             createdAt TEXT NOT NULL
         );
         INSERT OR IGNORE INTO users_new
-            (id, login, username, email, passwordHash, userRole, createdAt)
-        SELECT id, login, username, email, passwordHash, userRole, createdAt FROM users;
+            (id, login, username, email, passwordHash, userRole, status, deactivatedAt, createdAt)
+        SELECT id, login, username, email, passwordHash, userRole,
+               COALESCE(status, 'Active'), deactivatedAt, createdAt FROM users;
         DROP TABLE users;
         ALTER TABLE users_new RENAME TO users;
     `);
+}
+
+async function migrateUsersStatus(db: SQLite.SQLiteDatabase): Promise<void> {
+    const columns = await db.getAllAsync<{ name: string }>(
+        `PRAGMA table_info(users)`
+    );
+    if (!columns.some((c) => c.name === 'status')) {
+        await db.execAsync(
+            `ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'Active'`
+        );
+    }
+    if (!columns.some((c) => c.name === 'deactivatedAt')) {
+        await db.execAsync(`ALTER TABLE users ADD COLUMN deactivatedAt TEXT`);
+    }
 }
 
 export async function resetDatabase(): Promise<void> {

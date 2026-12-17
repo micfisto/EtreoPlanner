@@ -3,7 +3,7 @@ import {
     ActivityIndicator,
     Animated, Keyboard,
     KeyboardAvoidingView,
-    Platform, Pressable,
+    Modal, Platform, Pressable,
     Text, TextInput,
     View
 } from 'react-native';
@@ -19,7 +19,12 @@ import {
 } from "../utils/validation/authValidation";
 import VisibilityOnIcon from "../../assets/icons/visibility_on.svg";
 import VisibilityOffIcon from "../../assets/icons/visibility_off.svg";
-import {localLogin, localRegister} from '../services/localAuth';
+import {
+    localDeleteByCredentials,
+    localLogin,
+    localRecoverByCredentials,
+    localRegister,
+} from '../services/localAuth';
 import {ApiError} from '../api/client';
 import {saveAuthToken} from '../storage/authStorage';
 import {AuthResponseDto} from '../dto/User.dto';
@@ -53,6 +58,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     const [showLoginPassword, setShowLoginPassword] = useState(false);
     const [showRegisterPassword, setShowRegisterPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+    const [deactivatedModalVisible, setDeactivatedModalVisible] = useState(false);
+    const [deactivatedActionLoading, setDeactivatedActionLoading] = useState(false);
+    const [deactivatedError, setDeactivatedError] = useState<string | null>(null);
 
     const switchMode = (nextMode: AuthFormMode) => {
         setMode(nextMode);
@@ -98,9 +107,43 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             await saveAuthToken(response.accessToken, response.refreshToken);
             onAuthSuccess?.(response);
         } catch (error) {
-            setServerError(resolveServerErrorMessage(error, lang));
+            if (error instanceof ApiError && error.message === 'user.deactivated') {
+                setDeactivatedError(null);
+                setDeactivatedModalVisible(true);
+            } else {
+                setServerError(resolveServerErrorMessage(error, lang));
+            }
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleRestoreAccount = async () => {
+        setDeactivatedActionLoading(true);
+        setDeactivatedError(null);
+        try {
+            const response = await localRecoverByCredentials(loginOrEmail, loginPassword);
+            await saveAuthToken(response.accessToken, response.refreshToken);
+            setDeactivatedModalVisible(false);
+            onAuthSuccess?.(response);
+        } catch (error) {
+            setDeactivatedError(resolveServerErrorMessage(error, lang));
+        } finally {
+            setDeactivatedActionLoading(false);
+        }
+    };
+
+    const handleDeleteDeactivatedAccount = async () => {
+        setDeactivatedActionLoading(true);
+        setDeactivatedError(null);
+        try {
+            await localDeleteByCredentials(loginOrEmail, loginPassword);
+            setDeactivatedModalVisible(false);
+            setServerError(content.accountDeleted[lang]);
+        } catch (error) {
+            setDeactivatedError(resolveServerErrorMessage(error, lang));
+        } finally {
+            setDeactivatedActionLoading(false);
         }
     };
 
@@ -401,6 +444,69 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     </>
                 )}
             </Animated.View>
+
+            <Modal
+                visible={deactivatedModalVisible}
+                transparent
+                animationType="fade"
+                statusBarTranslucent
+                onRequestClose={() => setDeactivatedModalVisible(false)}
+            >
+                <View style={styles.modalOverlay}>
+                    <View style={styles.modalCard}>
+                        <Pressable
+                            style={styles.modalCloseButton}
+                            onPress={() => setDeactivatedModalVisible(false)}
+                            hitSlop={8}
+                        >
+                            <Text style={styles.modalCloseText}>✕</Text>
+                        </Pressable>
+                        <Text style={styles.modalTitle}>
+                            {content.deactivatedTitle[lang]}
+                        </Text>
+                        <Text style={styles.modalMessage}>
+                            {content.deactivatedMessage[lang]}
+                        </Text>
+                        {deactivatedError ? (
+                            <Text style={styles.serverError}>{deactivatedError}</Text>
+                        ) : null}
+                        <View style={styles.modalButtons}>
+                            <View style={styles.modalButtonItem}>
+                                <Pressable
+                                    style={[
+                                        styles.primaryButton,
+                                        deactivatedActionLoading && styles.primaryButtonDisabled,
+                                    ]}
+                                    disabled={deactivatedActionLoading}
+                                    onPress={handleRestoreAccount}
+                                >
+                                    {deactivatedActionLoading ? (
+                                        <ActivityIndicator color={colors.cream} size="small" />
+                                    ) : (
+                                        <Text style={styles.primaryButtonText}>
+                                            {content.restoreAccount[lang]}
+                                        </Text>
+                                    )}
+                                </Pressable>
+                            </View>
+                            <View style={styles.modalButtonItem}>
+                                <Pressable
+                                    style={[
+                                        styles.dangerButton,
+                                        deactivatedActionLoading && styles.dangerButtonDisabled,
+                                    ]}
+                                    disabled={deactivatedActionLoading}
+                                    onPress={handleDeleteDeactivatedAccount}
+                                >
+                                    <Text style={styles.dangerButtonText}>
+                                        {content.deleteAccount[lang]}
+                                    </Text>
+                                </Pressable>
+                            </View>
+                        </View>
+                    </View>
+                </View>
+            </Modal>
         </KeyboardAvoidingView>
     );
 };

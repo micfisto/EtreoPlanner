@@ -43,5 +43,33 @@ export const authScreenI18n = {
             ru: "Этот email уже зарегистрирован",
             en: "This email is already registered"
         },
+        'user.deactivated': {
+            ru: "Аккаунт деактивирован",
+            en: "Account deactivated"
+        },
+        'user.not_recoverable': {
+            ru: "Срок восстановления аккаунта истёк",
+            en: "Account recovery period has expired"
+        },
+        'user.cannot_be_deactivated': {
+            ru: "Аккаунт не может быть деактивирован",
+            en: "Account cannot be deactivated"
+        },
+        'user.already_deleted': {
+            ru: "Аккаунт уже удалён",
+            en: "Account already deleted"
+        },
+    },
+
+    deactivatedTitle: {ru: "Аккаунт деактивирован", en: "Account deactivated"},
+    deactivatedMessage: {
+        ru: "Ваш аккаунт был деактивирован. Восстановить его?",
+        en: "Your account was deactivated. Restore it?"
+    },
+    restoreAccount: {ru: "Восстановить", en: "Restore"},
+    deleteAccount: {ru: "Удалить", en: "Delete"},
+    accountDeleted: {
+        ru: "Аккаунт удалён",
+        en: "Account deleted"
     },
 } as const;

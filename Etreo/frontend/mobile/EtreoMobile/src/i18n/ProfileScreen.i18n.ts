@@ -30,15 +30,21 @@ export const profileScreen = {
         en: 'Failed to sign out. Please try again later.'
     },
 
+    deactivateAccount: {ru: 'Деактивировать', en: 'Deactivate'},
     deleteAccount: {ru: 'Удалить аккаунт', en: 'Delete account'},
+    deletePermanently: {ru: 'Удалить', en: 'Delete'},
     deleteAccountConfirmTitle: {ru: 'Удаление аккаунта', en: 'Delete account'},
     deleteAccountConfirmMessage: {
-        ru: 'Аккаунт будет безвозвратно удалён: ваши данные будут анонимизированы, а доступ к ним будет утрачен. Это действие нельзя отменить.',
-        en: 'Your account will be permanently deleted: your data will be anonymized and access to it will be lost. This action cannot be undone.'
+        ru: 'Вы можете деактивировать аккаунт: он будет восстановим в течение 30 дней, после чего восстановление станет невозможным. При безвозвратном удалении ваши данные будут анонимизированы, и доступ к ним будет утрачен.',
+        en: 'You can deactivate your account: it will be recoverable for 30 days, after which recovery becomes impossible. Permanent deletion anonymizes your data and access to it will be lost.'
     },
     deleteAccountError: {
         ru: 'Не удалось удалить аккаунт. Попробуйте позже.',
         en: 'Failed to delete account. Please try again later.'
+    },
+    deactivateAccountError: {
+        ru: 'Не удалось деактивировать аккаунт. Попробуйте позже.',
+        en: 'Failed to deactivate account. Please try again later.'
     },
 
     profileUpdated: {ru: 'Профиль обновлён', en: 'Profile updated'},

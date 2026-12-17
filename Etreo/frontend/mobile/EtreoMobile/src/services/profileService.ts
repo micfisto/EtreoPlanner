@@ -6,6 +6,7 @@ import {
 } from '../storage/authStorage';
 import {
     localChangePassword,
+    localDeactivateAccount,
     localDeleteAccount,
     localUpdateProfile,
 } from './localAuth';
@@ -35,6 +36,10 @@ export async function changePassword(
     dto: ChangePasswordDto
 ): Promise<UserResponseDto> {
     return localChangePassword(await requireUserId(), dto);
+}
+
+export async function deactivateAccount(): Promise<void> {
+    await localDeactivateAccount(await requireUserId());
 }
 
 export async function deleteAccount(): Promise<void> {

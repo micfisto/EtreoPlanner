@@ -93,5 +93,70 @@ export const authScreenStyle = StyleSheet.create({
         fontFamily: typography.geologicaRegular,
         fontSize: 13,
         textAlign: 'center',
-    }
+    },
+    modalOverlay: {
+        flex: 1,
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: 32,
+    },
+    modalCard: {
+        backgroundColor: colors.cream,
+        borderRadius: 20,
+        padding: 20,
+        gap: 15,
+        width: '100%',
+        maxWidth: 340,
+    },
+    modalCloseButton: {
+        position: 'absolute',
+        top: 12,
+        right: 12,
+        width: 28,
+        height: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+    },
+    modalCloseText: {
+        color: colors.greyMain,
+        fontSize: 18,
+        fontFamily: typography.geologicaRegular,
+        lineHeight: 20,
+    },
+    modalTitle: {
+        fontFamily: typography.geologicaSemibold,
+        fontSize: 18,
+        color: colors.greyMain,
+        textAlign: 'center',
+    },
+    modalMessage: {
+        fontFamily: typography.geologicaRegular,
+        fontSize: 16,
+        color: colors.greyMain,
+        textAlign: 'center',
+    },
+    modalButtons: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    modalButtonItem: {
+        flex: 1,
+    },
+    dangerButton: {
+        height: 44,
+        backgroundColor: colors.red,
+        borderRadius: 999,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    dangerButtonDisabled: {
+        backgroundColor: colors.beige,
+    },
+    dangerButtonText: {
+        color: colors.cream,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
+    },
 });

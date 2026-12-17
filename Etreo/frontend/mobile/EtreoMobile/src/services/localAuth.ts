@@ -21,7 +21,17 @@ interface UserRow {
     email: string;
     passwordHash: string;
     userRole: string;
+    status: string;
+    deactivatedAt: string | null;
 }
+
+const USER_STATUS = {
+    Active: 'Active',
+    Deactivated: 'Deactivated',
+    Deleted: 'Deleted',
+} as const;
+
+const RECOVERY_PERIOD_DAYS = 30;
 
 function rowToUser(row: UserRow): UserResponseDto {
     return {
@@ -200,6 +210,12 @@ export async function localLogin(dto: LoginRequestDto): Promise<AuthResponseDto>
     if (!valid) {
         throw new ApiError(400, 'user.invalid_password');
     }
+    if (user.status === USER_STATUS.Deactivated) {
+        throw new ApiError(403, 'user.deactivated');
+    }
+    if (user.status === USER_STATUS.Deleted) {
+        throw new ApiError(400, 'user.invalid_login_or_email');
+    }
 
     return toAuthResponse(rowToUser(user));
 }
@@ -256,6 +272,40 @@ export async function localUserExists(userId: string): Promise<boolean> {
     return row !== null;
 }
 
+export async function localDeactivateAccount(userId: string): Promise<void> {
+    const db = await getDatabase();
+    const current = await findById(userId);
+    if (!current) {
+        throw new ApiError(404, 'user.not_found');
+    }
+    if (current.status !== USER_STATUS.Active) {
+        throw new ApiError(400, 'user.cannot_be_deactivated');
+    }
+    await db.runAsync(
+        `UPDATE users SET status = ?, deactivatedAt = ? WHERE id = ?`,
+        [USER_STATUS.Deactivated, new Date().toISOString(), userId]
+    );
+}
+
+export async function localRecoverAccount(userId: string): Promise<void> {
+    const db = await getDatabase();
+    const current = await findById(userId);
+    if (!current) {
+        throw new ApiError(404, 'user.not_found');
+    }
+    if (current.status !== USER_STATUS.Deactivated || !current.deactivatedAt) {
+        throw new ApiError(400, 'user.not_recoverable');
+    }
+    const deadline = new Date(current.deactivatedAt).getTime() + RECOVERY_PERIOD_DAYS * 86_400_000;
+    if (Date.now() > deadline) {
+        throw new ApiError(400, 'user.not_recoverable');
+    }
+    await db.runAsync(
+        `UPDATE users SET status = ?, deactivatedAt = NULL WHERE id = ?`,
+        [USER_STATUS.Active, userId]
+    );
+}
+
 export async function localDeleteAccount(userId: string): Promise<void> {
     const db = await getDatabase();
     await db.withTransactionAsync(async () => {
@@ -263,21 +313,74 @@ export async function localDeleteAccount(userId: string): Promise<void> {
         if (!current) {
             throw new ApiError(404, 'user.not_found');
         }
+        if (current.status === USER_STATUS.Deleted) {
+            throw new ApiError(400, 'user.already_deleted');
+        }
 
         const shortId = userId.replace(/-/g, '').slice(0, 8);
         const anonymizedPasswordHash = Crypto.randomUUID().replace(/-/g, '');
 
         await db.runAsync(
-            `UPDATE users SET login = ?, username = ?, email = ?, passwordHash = ? WHERE id = ?`,
+            `UPDATE users SET login = ?, username = ?, email = ?, passwordHash = ?, status = ?, deactivatedAt = NULL WHERE id = ?`,
             [
                 `delete_user_${shortId}`,
                 `delete_user_${shortId}`,
                 `${shortId}@example.deleted`,
                 anonymizedPasswordHash,
+                USER_STATUS.Deleted,
                 userId,
             ]
         );
     });
+}
+
+async function findDeactivatedByCredentials(
+    loginOrEmail: string,
+    password: string
+): Promise<UserRow> {
+    const normalized = loginOrEmail.trim().toLowerCase();
+    const user = await findByLoginOrEmail(normalized);
+    if (!user || user.status === USER_STATUS.Deleted) {
+        throw new ApiError(400, 'user.invalid_login_or_email');
+    }
+    const valid = await verifyPassword(password, user.passwordHash);
+    if (!valid) {
+        throw new ApiError(400, 'user.invalid_password');
+    }
+    if (user.status !== USER_STATUS.Deactivated) {
+        throw new ApiError(400, 'user.not_recoverable');
+    }
+    return user;
+}
+
+export async function localRecoverByCredentials(
+    loginOrEmail: string,
+    password: string
+): Promise<AuthResponseDto> {
+    const user = await findDeactivatedByCredentials(loginOrEmail, password);
+    if (!user.deactivatedAt) {
+        throw new ApiError(400, 'user.not_recoverable');
+    }
+    const deadline = new Date(user.deactivatedAt).getTime() + RECOVERY_PERIOD_DAYS * 86_400_000;
+    if (Date.now() > deadline) {
+        throw new ApiError(400, 'user.not_recoverable');
+    }
+
+    const db = await getDatabase();
+    await db.runAsync(
+        `UPDATE users SET status = ?, deactivatedAt = NULL WHERE id = ?`,
+        [USER_STATUS.Active, user.id]
+    );
+
+    return toAuthResponse(rowToUser({ ...user, status: USER_STATUS.Active, deactivatedAt: null }));
+}
+
+export async function localDeleteByCredentials(
+    loginOrEmail: string,
+    password: string
+): Promise<void> {
+    const user = await findDeactivatedByCredentials(loginOrEmail, password);
+    await localDeleteAccount(user.id);
 }
 
 export async function localChangePassword(

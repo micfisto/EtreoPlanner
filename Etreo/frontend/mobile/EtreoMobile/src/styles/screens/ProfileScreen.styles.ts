@@ -152,6 +152,23 @@ export const profileScreenStyle = StyleSheet.create({
         fontFamily: typography.geologicaRegular,
         fontSize: 14,
     },
+    logoutButton: {
+        height: 44,
+        backgroundColor: colors.cream,
+        borderRadius: 999,
+        borderColor: colors.greyMain,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    logoutButtonDisabled: {
+        borderColor: colors.beige,
+    },
+    logoutButtonText: {
+        color: colors.greyMain,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
+    },
     deleteAccountButton: {
         height: 44,
         backgroundColor: colors.cream,
@@ -239,11 +256,13 @@ export const profileScreenStyle = StyleSheet.create({
         fontFamily: typography.geologicaSemibold,
         fontSize: 16,
         color: colors.greyMain,
+        textAlign: 'center',
     },
     modalMessage: {
         fontFamily: typography.geologicaRegular,
         fontSize: 14,
         color: colors.greyMain,
+        textAlign: 'center',
     },
     modalButtons: {
         flexDirection: 'row',
@@ -251,5 +270,19 @@ export const profileScreenStyle = StyleSheet.create({
     },
     modalButtonItem: {
         flex: 1,
+    },
+    modalCancelButton: {
+        height: 44,
+        backgroundColor: 'transparent',
+        borderRadius: 999,
+        borderColor: colors.beige,
+        borderWidth: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    modalCancelButtonText: {
+        color: colors.greyMain,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
     },
 });
