@@ -215,7 +215,12 @@ export const DayTimeline: React.FC<DayTimelineProps> = ({
                             <View style={styles.breakRow}>
                                 <View style={styles.timeColumn}/>
                                 <View style={styles.connectorAxis}>
-                                    <View style={{height: BREAK_DASH_HEIGHT,}}/>
+                                    <View
+                                        style={[
+                                            styles.dashedConnector,
+                                            {height: BREAK_DASH_HEIGHT},
+                                        ]}
+                                    />
                                 </View>
                                 <View
                                     style={styles.contentPressable}>
