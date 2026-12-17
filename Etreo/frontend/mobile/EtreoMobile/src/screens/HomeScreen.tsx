@@ -86,7 +86,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                                           onUpdateReminder,
                                                           onDeleteItem,
                                                       }) => {
-        const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+        const [selectedDate, setSelectedDate] = useState<Date>(() => startOfDay(new Date()));
 
         const [modalVisible, setModalVisible] = useState(false);
         const [modalMode, setModalMode] = useState<AgendaModalMode>("create");
@@ -265,7 +265,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     value={selectedDate}
                     lang={lang}
                     onConfirm={(nextDate) => {
-                        setSelectedDate(nextDate);
+                        setSelectedDate(startOfDay(nextDate));
                         setCalendarOpen(false);
                     }}
                     onClose={() => setCalendarOpen(false)}

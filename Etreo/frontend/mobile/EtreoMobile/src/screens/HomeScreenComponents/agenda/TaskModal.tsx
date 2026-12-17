@@ -17,7 +17,6 @@ import {
     validatePlannedTask,
 } from "../../../utils/validation/agendaValidation";
 import {
-    formatShortHm,
     hasTimeOfDay,
     parseTimeSpanToMinutes,
 } from "../../../utils/agendaHelpers";
@@ -69,6 +68,23 @@ function startOfDay(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+function hasTimeComponent(date: Date): boolean {
+    return (
+        date.getHours() !== 0 ||
+        date.getMinutes() !== 0 ||
+        date.getSeconds() !== 0 ||
+        date.getMilliseconds() !== 0
+    );
+}
+
+function defaultStartDate(selected: Date): Date {
+    if (hasTimeComponent(selected)) return new Date(selected);
+    const next = new Date(selected);
+    const now = new Date();
+    next.setHours(now.getHours(), now.getMinutes(), 0, 0);
+    return next;
+}
+
 function formatMinutesToTimeSpan(totalMinutes: number): string {
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
@@ -92,10 +108,10 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
         const [isDeadlineModalOpen, setIsDeadlineModalOpen] = useState(false);
 
         const [hasStartAt, setHasStartAt] = useState<boolean>(() =>
-            mode === "create" ? true : Boolean(task?.startAt && hasTimeOfDay(task.startAt))
+            mode === "create" ? false : Boolean(task?.startAt && hasTimeOfDay(task.startAt))
         );
         const [startDate, setStartDate] = useState<Date>(() =>
-            task?.startAt ? new Date(task.startAt) : new Date(selectedDate)
+            task?.startAt ? new Date(task.startAt) : defaultStartDate(selectedDate)
         );
         const [isStartModalOpen, setIsStartModalOpen] = useState(false);
 
@@ -103,7 +119,8 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
             if (mode !== "create") return;
             const next = new Date(selectedDate);
             setDeadlineDate((prev) => (prev.getTime() === next.getTime() ? prev : next));
-            setStartDate((prev) => (prev.getTime() === next.getTime() ? prev : next));
+            const candidate = defaultStartDate(selectedDate);
+            setStartDate((prev) => (prev.getTime() === candidate.getTime() ? prev : candidate));
         }, [selectedDate, mode]);
 
         const [totalMinutes, setTotalMinutes] = useState<number>(() => {
@@ -315,7 +332,7 @@ export const TaskModal = forwardRef<AgendaFormHandle, TaskModalProps>(
                             <Text style={styles.rowText}>
                                 {content.fields.startAt[lang]}:{" "}
                                 {hasStartAt
-                                    ? formatShortHm(startDate)
+                                    ? formatDateTimeLabel(startDate)
                                     : formatDateOnly(startDate, lang)}
                             </Text>
                         </Pressable>

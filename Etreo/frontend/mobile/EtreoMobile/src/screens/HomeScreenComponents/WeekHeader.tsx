@@ -26,8 +26,12 @@ const WEEK_GAP = 16;
 const DAY_GAP = 5;
 const SWIPE_THRESHOLD = 45;
 
+function startOfDay(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 function getWeekDays(anchorDate: Date): Date[] {
-    const startOfWeek = new Date(anchorDate);
+    const startOfWeek = startOfDay(anchorDate);
     const day = startOfWeek.getDay();
     const diffToMonday = day === 0 ? -6 : 1 - day;
     startOfWeek.setDate(startOfWeek.getDate() + diffToMonday);
@@ -78,7 +82,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
             const targetX = currentBase - deltaWeeks * (w + WEEK_GAP);
 
             if (w <= 0) {
-                const next = new Date(selectedDateRef.current);
+                const next = startOfDay(selectedDateRef.current);
                 next.setDate(next.getDate() + deltaWeeks * 7);
                 onSelectedDateRef.current(next);
                 return;
@@ -90,7 +94,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
                 duration: 200,
                 useNativeDriver: true,
             }).start(() => {
-                const next = new Date(selectedDateRef.current);
+                const next = startOfDay(selectedDateRef.current);
                 next.setDate(next.getDate() + deltaWeeks * 7);
                 onSelectedDateRef.current(next);
 
@@ -214,7 +218,7 @@ export const WeekHeader: React.FC<WeekHeaderProps> = ({
                                         dayNumber={String(date.getDate()).padStart(2, "0")}
                                         isSelected={isSelected}
                                         pillWidth={pillWidth}
-                                        onPress={() => onSelectedDate(date)}
+                                        onPress={() => onSelectedDate(startOfDay(date))}
                                     />
                                 );
                             })}
