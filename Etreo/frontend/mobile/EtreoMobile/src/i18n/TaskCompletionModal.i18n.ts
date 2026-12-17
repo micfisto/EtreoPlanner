@@ -7,8 +7,8 @@ export const taskCompletionModalI18n = {
         en: 'How much time did this task take?',
     },
     stepMoodTitle: {
-        ru: 'Как ты себя чувствуешь после завершения?',
-        en: 'How do you feel after finishing?',
+        ru: 'Что чувствуешь после завершения задачи?',
+        en: 'How do you feel after completing the task?',
     },
     moods: {
         [Mood.Angry]: { ru: 'Злость', en: 'Angry' },
