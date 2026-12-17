@@ -44,6 +44,7 @@ export const AgendaItemModal = {
         save: {ru: "Сохранить", en: "Save"},
         edit: {ru: "Редактировать", en: "Edit"},
         delete: {ru: "Удалить", en: "Delete"},
+        cancelTask: {ru: "Отменить задачу", en: "Cancel task"},
     },
     noDeadlineText: {ru: "нет", en: "None"},
     notScheduledText: {ru: "не запланировано", en: "not scheduled"},

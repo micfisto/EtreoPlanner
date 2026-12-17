@@ -136,7 +136,13 @@ export function isCompletedTask(status: unknown): boolean {
     return normalized === 'completed' || normalized === '0';
 }
 
-function isActiveTask(status: unknown): boolean {
+export function isCanceledTask(status: unknown): boolean {
+    if (status === PlannedTaskStatus.Canceled || status === 1) return true;
+    const normalized = String(status ?? '').trim().toLowerCase();
+    return normalized === 'canceled' || normalized === 'cancelled' || normalized === '1';
+}
+
+export function isActiveTask(status: unknown): boolean {
     if (status === PlannedTaskStatus.Active || status === 2) return true;
     const normalized = String(status ?? '').trim().toLowerCase();
     return normalized === 'active' || normalized === '2';

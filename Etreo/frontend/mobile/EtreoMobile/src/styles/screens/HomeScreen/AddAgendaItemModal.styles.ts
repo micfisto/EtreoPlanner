@@ -93,6 +93,23 @@ export const AddAgendaItemModalStyles = StyleSheet.create({
         fontSize: 14,
         lineHeight: 16
     },
+    cancelTaskButton: {
+        width: '100%',
+        height: 36,
+        borderRadius: 999,
+        paddingHorizontal: 14,
+        backgroundColor: colors.beige,
+        borderColor: colors.beige,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    cancelTaskButtonText: {
+        color: colors.cream,
+        fontFamily: typography.geologicaRegular,
+        fontSize: 14,
+        lineHeight: 16
+    },
 
     itemProperties: {
         width: '100%',

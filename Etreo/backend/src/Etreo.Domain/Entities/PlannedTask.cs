@@ -61,7 +61,7 @@ public class PlannedTask
 
     public void Cancel()
     {
-        if (Status == PlannedTaskStatus.Canceled)
+        if (Status != PlannedTaskStatus.Active)
             return;
         Status = PlannedTaskStatus.Canceled;
         Touch();

@@ -33,6 +33,7 @@ interface HomeScreenProps {
     onUpdateTask?: (id: string, dto: UpdatePlannedTaskDto) => Promise<boolean | void> | boolean | void;
     onCompleteTask?: (taskId: string, details: CompletionDetailsDto) => Promise<boolean | void> | boolean | void;
     onReopenTask?: (taskId: string) => Promise<boolean | void> | boolean | void;
+    onCancelTask?: (taskId: string) => Promise<boolean | void> | boolean | void;
     onCreateEvent?: (dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
     onUpdateEvent?: (id: string, dto: EventRequestDto) => Promise<boolean | void> | boolean | void;
     onCreateReminder?: (dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
@@ -78,6 +79,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                                                           onUpdateTask,
                                                           onCompleteTask,
                                                           onReopenTask,
+                                                          onCancelTask,
                                                           onCreateEvent,
                                                           onUpdateEvent,
                                                           onCreateReminder,
@@ -285,6 +287,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     onCreateReminder={handleCreateReminder}
                     onUpdateReminder={handleUpdateReminder}
                     onDeleteItem={handleDeleteItem}
+                    onCancelTask={onCancelTask}
                 />
             </View>
         )

@@ -17,6 +17,7 @@ import {
 } from "../../dto/PlannedTask.dto";
 import {ReminderRequestDto} from "../../dto/Reminder.dto";
 import {AgendaItemModal} from "../../i18n/AgendaItemModal.i18n";
+import {isActiveTask} from "../../utils/agendaHelpers";
 import {Lang} from "../../i18n/i18n";
 import {AddAgendaItemModalStyles} from "../../styles/screens/HomeScreen/AddAgendaItemModal.styles";
 import {colors} from "../../styles/global";
@@ -44,6 +45,7 @@ export interface AgendaItemModalHostProps {
     onCreateReminder?: (dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
     onUpdateReminder?: (id: string, dto: ReminderRequestDto) => Promise<boolean | void> | boolean | void;
     onDeleteItem?: (item: AgendaItem) => Promise<boolean | void> | boolean | void;
+    onCancelTask?: (taskId: string) => Promise<boolean | void> | boolean | void;
 }
 
 const KIND_TABS: { key: AgendaItemKind; compact: boolean }[] = [
@@ -80,6 +82,7 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
                                                                             onCreateReminder,
                                                                             onUpdateReminder,
                                                                             onDeleteItem,
+                                                                            onCancelTask,
                                                                         }) => {
     const styles = AddAgendaItemModalStyles;
     const content = AgendaItemModal;
@@ -153,6 +156,16 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
         if (result === false) return;
         onClose();
     };
+
+    const handleCancelTaskPress = async () => {
+        if (!item || item.kind !== "Task") return;
+        const result = await onCancelTask?.(item.data.id);
+        if (result === false) return;
+        onClose();
+    };
+
+    const canCancelTask =
+        isReadOnly && item?.kind === "Task" && isActiveTask(item.data.status);
 
     const getHeaderText = () => {
         if (mode === "create") return content.modes.create[lang];
@@ -267,45 +280,58 @@ export const AgendaItemModalHost: React.FC<AgendaItemModalHostProps> = ({
                                 )}
                             </View>
 
-                            <View style={[styles.buttonsContainer, {width: "100%"}]}>
-                                {isReadOnly ? (
-                                    <>
-                                        <Pressable
-                                            style={styles.cancelButton}
-                                            onPress={onSwitchToEdit}
-                                        >
-                                            <Text style={styles.cancelButtonText}>
-                                                {content.actions.edit[lang]}
-                                            </Text>
-                                        </Pressable>
-                                        <Pressable
-                                            style={styles.saveButton}
-                                            onPress={handleDeletePress}
-                                        >
-                                            <Text style={styles.saveButtonText}>
-                                                {content.actions.delete[lang]}
-                                            </Text>
-                                        </Pressable>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Pressable
-                                            style={styles.cancelButton}
-                                            onPress={onClose}
-                                        >
-                                            <Text style={styles.cancelButtonText}>
-                                                {content.actions.cancel[lang]}
-                                            </Text>
-                                        </Pressable>
-                                        <Pressable
-                                            style={styles.saveButton}
-                                            onPress={handleSavePress}
-                                        >
-                                            <Text style={styles.saveButtonText}>
-                                                {content.actions.save[lang]}
-                                            </Text>
-                                        </Pressable>
-                                    </>
+                            <View style={{width: "100%", gap: 10}}>
+                                <View style={[styles.buttonsContainer, {width: "100%"}]}>
+                                    {isReadOnly ? (
+                                        <>
+                                            <Pressable
+                                                style={styles.cancelButton}
+                                                onPress={onSwitchToEdit}
+                                            >
+                                                <Text style={styles.cancelButtonText}>
+                                                    {content.actions.edit[lang]}
+                                                </Text>
+                                            </Pressable>
+                                            <Pressable
+                                                style={styles.saveButton}
+                                                onPress={handleDeletePress}
+                                            >
+                                                <Text style={styles.saveButtonText}>
+                                                    {content.actions.delete[lang]}
+                                                </Text>
+                                            </Pressable>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Pressable
+                                                style={styles.cancelButton}
+                                                onPress={onClose}
+                                            >
+                                                <Text style={styles.cancelButtonText}>
+                                                    {content.actions.cancel[lang]}
+                                                </Text>
+                                            </Pressable>
+                                            <Pressable
+                                                style={styles.saveButton}
+                                                onPress={handleSavePress}
+                                            >
+                                                <Text style={styles.saveButtonText}>
+                                                    {content.actions.save[lang]}
+                                                </Text>
+                                            </Pressable>
+                                        </>
+                                    )}
+                                </View>
+
+                                {canCancelTask && (
+                                    <Pressable
+                                        style={styles.cancelTaskButton}
+                                        onPress={handleCancelTaskPress}
+                                    >
+                                        <Text style={styles.cancelTaskButtonText}>
+                                            {content.actions.cancelTask[lang]}
+                                        </Text>
+                                    </Pressable>
                                 )}
                             </View>
                         </Pressable>

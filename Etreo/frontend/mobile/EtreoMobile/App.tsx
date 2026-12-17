@@ -22,10 +22,12 @@ import { CompletionDetailsDto, PlannedTaskRequestDto, UpdatePlannedTaskDto } fro
 import { EventRequestDto } from "./src/dto/Event.dto";
 import { ReminderRequestDto } from "./src/dto/Reminder.dto";
 import { PlannedTaskStatus } from "./src/dto/Enums";
+import { isActiveTask } from "./src/utils/agendaHelpers";
 import {
     createEvent,
     createPlannedTask,
     createReminder,
+    cancelPlannedTask,
     completePlannedTask,
     deleteEvent,
     deletePlannedTask,
@@ -70,6 +72,9 @@ export default function App() {
 
     const userRef = useRef(user);
     userRef.current = user;
+
+    const agendaItemsRef = useRef(agendaItems);
+    agendaItemsRef.current = agendaItems;
 
     const translateX = useRef(new Animated.Value(-activeIndex * screenWidth)).current;
 
@@ -287,6 +292,39 @@ export default function App() {
         return true;
     }, []);
 
+    const handleCancelTask = useCallback(async (taskId: string) => {
+        const userId = userRef.current?.id;
+        if (!userId) return false;
+        const target = agendaItemsRef.current.find(
+            (entry) => entry.kind === "Task" && entry.data.id === taskId
+        );
+        if (!target || target.kind !== "Task" || !isActiveTask(target.data.status)) {
+            return false;
+        }
+        try {
+            await cancelPlannedTask(taskId, userId);
+        } catch (error) {
+            console.error("Failed to cancel task", error);
+            return false;
+        }
+        setAgendaItems((prev) =>
+            prev.map((entry) =>
+                entry.kind === "Task" && entry.data.id === taskId
+                    ? {
+                          ...entry,
+                          data: {
+                              ...entry.data,
+                              status: PlannedTaskStatus.Canceled,
+                              actualDuration: null,
+                              mood: null,
+                          },
+                      }
+                    : entry
+            )
+        );
+        return true;
+    }, []);
+
     const handleCreateEvent = useCallback(async (dto: EventRequestDto) => {
         const userId = userRef.current?.id;
         if (!userId) return false;
@@ -467,6 +505,7 @@ export default function App() {
                             onUpdateTask={handleUpdateTask}
                             onCompleteTask={handleCompleteTask}
                             onReopenTask={handleReopenTask}
+                            onCancelTask={handleCancelTask}
                             onCreateEvent={handleCreateEvent}
                             onUpdateEvent={handleUpdateEvent}
                             onCreateReminder={handleCreateReminder}

@@ -1,7 +1,7 @@
 import React from "react";
 import {Pressable, Text, View} from "react-native";
 import {AgendaItem} from "../../dto/AgendaItem";
-import {TaskPriority, TimeSpanString} from "../../dto/Enums";
+import {PlannedTaskStatus, TaskPriority, TimeSpanString} from "../../dto/Enums";
 import {AgendaItemModal as content} from "../../i18n/AgendaItemModal.i18n";
 import {dayTimelineI18n} from "../../i18n/DayTimeline.i18n";
 import {homeScreen} from "../../i18n/HomeScreen.i18n";
@@ -11,6 +11,7 @@ import {dayTimelineStyles as styles} from "../../styles/screens/HomeScreen/DayTi
 import {
     formatShortHm,
     formatTimeRangeWithDuration,
+    isCanceledTask,
     isCompletedTask,
     parseTimeSpanToMinutes,
 } from "../../utils/agendaHelpers";
@@ -119,6 +120,8 @@ export const TimelineItemPill: React.FC<TimelineItemPillProps> = ({
     const accentColor = item.data.colorCode || DEFAULT_ACCENT_COLOR;
     const IconComponent = resolveAgendaIcon(item.data.iconCode, item.kind);
     const isCompleted = isTask && isCompletedTask(taskData?.status);
+    const isCanceled = isTask && isCanceledTask(taskData?.status);
+    const isChecked = isCompleted || isCanceled;
     const titleText = item.data.title?.trim() || "";
     const descriptionText = item.data.description?.trim() || "";
     const priorityDotColor =
@@ -129,19 +132,23 @@ export const TimelineItemPill: React.FC<TimelineItemPillProps> = ({
             style={[
                 styles.rowWrapper,
                 isFact && styles.deadlineFactRow,
-                isCompleted && styles.completedRow,
+                isChecked && styles.completedRow,
                 {marginBottom},
             ]}
         >
             {!isFact && !isAllDayItem && (
                 <View style={styles.timeColumn}>
-                    <Text style={styles.timeLabel}>
-                        {formatShortHm(startDate)}
-                    </Text>
-                    {endDate && !Number.isNaN(endDate.getTime()) && (
-                        <Text style={styles.timeLabel}>
-                            {formatShortHm(endDate)}
-                        </Text>
+                    {!isCanceled && (
+                        <>
+                            <Text style={styles.timeLabel}>
+                                {formatShortHm(startDate)}
+                            </Text>
+                            {endDate && !Number.isNaN(endDate.getTime()) && (
+                                <Text style={styles.timeLabel}>
+                                    {formatShortHm(endDate)}
+                                </Text>
+                            )}
+                        </>
                     )}
                 </View>
             )}
@@ -157,13 +164,25 @@ export const TimelineItemPill: React.FC<TimelineItemPillProps> = ({
                 </View>
 
                 <View style={styles.mainItemContent}>
-                    {!isAllDayItem && hasDuration && rangeLabel && (
+                    {!isAllDayItem && hasDuration && rangeLabel && !isCanceled && (
                         <Text style={styles.timeRangeText} numberOfLines={1} ellipsizeMode="tail">
                             {rangeLabel}
                         </Text>
                     )}
 
-                    {isFact && (
+                    {isCanceled && (
+                        <View style={styles.canceledBadge}>
+                            <Text
+                                style={styles.canceledBadgeText}
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                            >
+                                {content.taskStatus[PlannedTaskStatus.Canceled][lang]}
+                            </Text>
+                        </View>
+                    )}
+
+                    {isFact && !isCanceled && (
                         <View style={styles.deadlineBadge}>
                             <Text
                                 style={styles.deadlineBadgeText}
@@ -211,10 +230,10 @@ export const TimelineItemPill: React.FC<TimelineItemPillProps> = ({
             {isTask && taskData && (
                 <Pressable
                     accessibilityRole="checkbox"
-                    accessibilityState={{checked: isCompleted}}
+                    accessibilityState={{checked: isChecked}}
                     style={styles.completeButtonArea}
                     onPress={() =>
-                        isCompleted
+                        isChecked
                             ? onReopenTask?.(taskData.id)
                             : onCompleteTask?.(taskData.id, taskData.estimatedDuration)
                     }
@@ -222,7 +241,7 @@ export const TimelineItemPill: React.FC<TimelineItemPillProps> = ({
                     <View
                         style={[
                             styles.completeCircle,
-                            isCompleted && styles.completeCircleFilled,
+                            isChecked && styles.completeCircleFilled,
                         ]}
                     />
                 </Pressable>

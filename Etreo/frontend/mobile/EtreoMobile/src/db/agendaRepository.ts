@@ -13,6 +13,7 @@ import {
     TaskPriority,
     TimeSpanString,
 } from '../dto/Enums';
+import { isActiveTask } from '../utils/agendaHelpers';
 
 type SyncStatus = 'synced';
 
@@ -261,6 +262,22 @@ export async function reopenPlannedTask(id: string, userId: string): Promise<voi
             syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
          WHERE id = ? AND userId = ?`,
         [PlannedTaskStatus.Active, nowIso(), id, userId]
+    );
+}
+
+export async function cancelPlannedTask(id: string, userId: string): Promise<void> {
+    const db = await getDatabase();
+    const existing = await db.getFirstAsync<PlannedTaskRow>(
+        `SELECT * FROM planned_tasks WHERE id = ? AND userId = ?`,
+        [id, userId]
+    );
+    if (!existing || !isActiveTask(existing.status)) return;
+    await db.runAsync(
+        `UPDATE planned_tasks SET
+            status = ?, actualDuration = NULL, mood = NULL,
+            syncStatus = 'synced', localVersion = localVersion + 1, updatedAt = ?
+         WHERE id = ? AND userId = ?`,
+        [PlannedTaskStatus.Canceled, nowIso(), id, userId]
     );
 }
 

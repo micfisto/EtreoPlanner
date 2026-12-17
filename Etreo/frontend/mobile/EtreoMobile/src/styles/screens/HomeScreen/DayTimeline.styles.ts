@@ -274,5 +274,23 @@ export const dayTimelineStyles = StyleSheet.create({
         lineHeight: 14,
         flexShrink: 1,
     },
+    canceledBadge: {
+        backgroundColor: colors.beige,
+        borderRadius: 5,
+        paddingHorizontal: 10,
+        paddingVertical: 6,
+        alignItems: "center",
+        justifyContent: "center",
+        alignSelf: "flex-start",
+        maxWidth: "100%",
+    },
+    canceledBadgeText: {
+        fontSize: 12,
+        color: colors.greyMain,
+        fontFamily: typography.geologicaRegular,
+        textAlign: "center",
+        lineHeight: 14,
+        flexShrink: 1,
+    },
 
 });
